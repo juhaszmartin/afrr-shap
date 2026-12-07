@@ -1,76 +1,76 @@
 Country,Split,Model,Target,Series,Horizon,Group,MAE,MAE_STD,RMSE,RMSE_STD,R2,R2_STD,SMAPE,SMAPE_STD
-GR,test,nn,imbalance_price_long_t+15min,imbalance_price_long,t+15min,long price [EUR/MWh],65.27277977757385,0.9511704727156935,114.92423134632507,0.5277820961063363,0.4795356102614793,0.004784292455726165,70.53558092530045,1.6830771303845895
-GR,test,nn,imbalance_price_short_t+15min,imbalance_price_short,t+15min,short price = long price (single pricing),65.25630554093479,0.9910596812362257,114.92570746167472,0.5428079533888063,0.47952160660948584,0.004916143160183577,70.47918220803628,1.6669163912627194
-GR,test,nn,imbalance_volume_t+15min,imbalance_volume,t+15min,volume [MWh],44.183182333830466,1.4350904894100458,59.182732813552896,1.9918068401160864,0.6657226536872868,0.022604727544763635,78.99913620393124,1.8573665343921102
-GR,test,nn,imbalance_price_long_t+30min,imbalance_price_long,t+30min,long price [EUR/MWh],72.49687780727841,0.8753432824383748,123.89195024268862,0.43011985835197325,0.3952010452632832,0.004198803004060385,76.5987442370241,1.1518085952856214
-GR,test,nn,imbalance_price_short_t+30min,imbalance_price_short,t+30min,short price = long price (single pricing),72.42662007604875,0.8023907289409539,123.87604430141944,0.43716912468890395,0.3953560874707294,0.00426720299795704,76.5557303347807,1.11809145297012
-GR,test,nn,imbalance_volume_t+30min,imbalance_volume,t+30min,volume [MWh],53.273376214731776,1.3322076001658085,71.50440998594378,1.8651710130636083,0.5123108077315709,0.025505101102469355,90.21172428840758,1.683464931314938
-GR,test,nn,imbalance_price_long_t+45min,imbalance_price_long,t+45min,long price [EUR/MWh],75.57093208368356,0.8135878150542727,127.63772291418697,0.40347533483371095,0.35810452938388493,0.00405758978318206,78.72426072025823,1.169016456830403
-GR,test,nn,imbalance_price_short_t+45min,imbalance_price_short,t+45min,short price = long price (single pricing),75.63864241762478,0.8838636102362084,127.6585708819317,0.4204693084033461,0.3578942720533584,0.004229962942597399,78.84987823632338,1.1279744812657193
-GR,test,nn,imbalance_volume_t+45min,imbalance_volume,t+45min,volume [MWh],60.149264440161076,1.2398226351586479,80.79383961998467,1.7577508740582541,0.3775477346923301,0.02710326765755393,98.55290183559632,1.6035508436968466
-GR,test,nn,imbalance_price_long_t+60min,imbalance_price_long,t+60min,long price [EUR/MWh],77.97793957852596,0.8025976224741748,130.3989037855082,0.36592092754307115,0.32998906230864916,0.003760153486008405,80.46298321410737,1.0020653755287536
-GR,test,nn,imbalance_price_short_t+60min,imbalance_price_short,t+60min,short price = long price (single pricing),78.01364851184059,0.8619747336364109,130.4023980517378,0.37500708853894504,0.32995288861590266,0.0038532104275212963,80.46672254082915,1.0329376392225509
-GR,test,nn,imbalance_volume_t+60min,imbalance_volume,t+60min,volume [MWh],66.587652971936,1.41645927020551,89.42058246484335,1.9757776014922743,0.2375885554607524,0.0337595640662624,105.90697401800863,1.693383083984355
-GR,test,nn,imbalance_price_long_t+75min,imbalance_price_long,t+75min,long price [EUR/MWh],80.45222018158253,0.8261996764162809,132.5429968965906,0.3597471457816312,0.30705502352911707,0.0037610659743100433,82.12965681003944,1.0814110940401347
-GR,test,nn,imbalance_price_short_t+75min,imbalance_price_short,t+75min,short price = long price (single pricing),80.4472209428319,0.6822712945862294,132.54676264367427,0.3284501969779407,0.30701649759507704,0.003434955377073528,82.14022274810124,0.8813210737799461
-GR,test,nn,imbalance_volume_t+75min,imbalance_volume,t+75min,volume [MWh],72.14448387036241,1.3305555135556062,96.79796249388606,1.891560745209319,0.10678264925859147,0.03501320013810886,112.39000299493235,1.4832638124551645
-GR,test,naive,imbalance_price_long_t+15min,imbalance_price_long,t+15min,long price [EUR/MWh],44.62643499723846,0.0,126.76356802511873,0.0,0.3667903057192373,0.0,32.06733392209533,0.0
-GR,test,naive,imbalance_price_short_t+15min,imbalance_price_short,t+15min,short price = long price (single pricing),44.62643499723846,0.0,126.76356802511873,0.0,0.3667903057192373,0.0,32.06733392209533,0.0
-GR,test,naive,imbalance_volume_t+15min,imbalance_volume,t+15min,volume [MWh],30.22241373239449,0.0,43.25608100162412,0.0,0.8216309004184338,0.0,59.973896762467106,0.0
-GR,test,naive,imbalance_price_long_t+30min,imbalance_price_long,t+30min,long price [EUR/MWh],58.332757629108094,0.0,143.77418951754663,0.0,0.1855180303318199,0.0,41.88489000897081,0.0
-GR,test,naive,imbalance_price_short_t+30min,imbalance_price_short,t+30min,short price = long price (single pricing),58.332757629108094,0.0,143.77418951754663,0.0,0.1855180303318199,0.0,41.88489000897081,0.0
-GR,test,naive,imbalance_volume_t+30min,imbalance_volume,t+30min,volume [MWh],41.71556393261522,0.0,57.99619681347447,0.0,0.6793870147584218,0.0,74.0688428917033,0.0
-GR,test,naive,imbalance_price_long_t+45min,imbalance_price_long,t+45min,long price [EUR/MWh],67.15496468516999,0.0,152.6003359932443,0.0,0.08248567014316277,0.0,48.50956368593706,0.0
-GR,test,naive,imbalance_price_short_t+45min,imbalance_price_short,t+45min,short price = long price (single pricing),67.15496468516999,0.0,152.6003359932443,0.0,0.08248567014316277,0.0,48.50956368593706,0.0
-GR,test,naive,imbalance_volume_t+45min,imbalance_volume,t+45min,volume [MWh],49.25591166114345,0.0,67.93136662894636,0.0,0.5601701034744296,0.0,82.29841643461285,0.0
-GR,test,naive,imbalance_price_long_t+60min,imbalance_price_long,t+60min,long price [EUR/MWh],74.94765720795377,0.0,160.35720865532892,0.0,-0.01322889734291044,0.0,54.256355247333424,0.0
-GR,test,naive,imbalance_price_short_t+60min,imbalance_price_short,t+60min,short price = long price (single pricing),74.94765720795377,0.0,160.35720865532892,0.0,-0.01322889734291044,0.0,54.256355247333424,0.0
-GR,test,naive,imbalance_volume_t+60min,imbalance_volume,t+60min,volume [MWh],55.82302274924054,0.0,76.71292444833072,0.0,0.4391592983318947,0.0,89.0564947793818,0.0
-GR,test,naive,imbalance_price_long_t+75min,imbalance_price_long,t+75min,long price [EUR/MWh],81.88076767467614,0.0,166.5855910404859,0.0,-0.09460353713212033,0.0,59.58812502372193,0.0
-GR,test,naive,imbalance_price_short_t+75min,imbalance_price_short,t+75min,short price = long price (single pricing),81.88076767467614,0.0,166.5855910404859,0.0,-0.09460353713212033,0.0,59.58812502372193,0.0
-GR,test,naive,imbalance_volume_t+75min,imbalance_volume,t+75min,volume [MWh],62.174233740679234,0.0,85.14368074575148,0.0,0.3091818319435856,0.0,95.13307245297004,0.0
-GR,test,ridge,imbalance_price_long_t+15min,imbalance_price_long,t+15min,long price [EUR/MWh],61.90558132802641,0.0,111.18525788977463,0.0,0.512860819686803,0.0,67.11347285749144,0.0
-GR,test,ridge,imbalance_price_short_t+15min,imbalance_price_short,t+15min,short price = long price (single pricing),61.90558132802641,0.0,111.18525788977463,0.0,0.512860819686803,0.0,67.11347285749144,0.0
-GR,test,ridge,imbalance_volume_t+15min,imbalance_volume,t+15min,volume [MWh],33.02998537333274,0.0,46.14837220087572,0.0,0.796980359832233,0.0,64.42084116802482,0.0
-GR,test,ridge,imbalance_price_long_t+30min,imbalance_price_long,t+30min,long price [EUR/MWh],72.66570608893251,0.0,122.42985394105106,0.0,0.40939885947952204,0.0,74.70595674252995,0.0
-GR,test,ridge,imbalance_price_short_t+30min,imbalance_price_short,t+30min,short price = long price (single pricing),72.66570608893251,0.0,122.42985394105106,0.0,0.40939885947952204,0.0,74.70595674252995,0.0
-GR,test,ridge,imbalance_volume_t+30min,imbalance_volume,t+30min,volume [MWh],46.161307662666566,0.0,62.810201029987326,0.0,0.6239527260812299,0.0,81.50931663269886,0.0
-GR,test,ridge,imbalance_price_long_t+45min,imbalance_price_long,t+45min,long price [EUR/MWh],76.68211137986238,0.0,127.18591426874957,0.0,0.3626471845256265,0.0,77.18525880167908,0.0
-GR,test,ridge,imbalance_price_short_t+45min,imbalance_price_short,t+45min,short price = long price (single pricing),76.68211137986238,0.0,127.18591426874957,0.0,0.3626471845256265,0.0,77.18525880167908,0.0
-GR,test,ridge,imbalance_volume_t+45min,imbalance_volume,t+45min,volume [MWh],54.703914273778125,0.0,73.93146506469579,0.0,0.47904205248798104,0.0,91.88111777374162,0.0
-GR,test,ridge,imbalance_price_long_t+60min,imbalance_price_long,t+60min,long price [EUR/MWh],79.80647313755699,0.0,130.7609368966092,0.0,0.3262688322103846,0.0,79.10067511630544,0.0
-GR,test,ridge,imbalance_price_short_t+60min,imbalance_price_short,t+60min,short price = long price (single pricing),79.80647313755699,0.0,130.7609368966092,0.0,0.3262688322103846,0.0,79.10067511630544,0.0
-GR,test,ridge,imbalance_volume_t+60min,imbalance_volume,t+60min,volume [MWh],62.34222250924619,0.0,84.02548121646763,0.0,0.3271403857574695,0.0,100.62853402114742,0.0
-GR,test,ridge,imbalance_price_long_t+75min,imbalance_price_long,t+75min,long price [EUR/MWh],82.35898073418348,0.0,133.27573360229582,0.0,0.29937739944423414,0.0,80.72941425092652,0.0
-GR,test,ridge,imbalance_price_short_t+75min,imbalance_price_short,t+75min,short price = long price (single pricing),82.35898073418348,0.0,133.27573360229582,0.0,0.29937739944423414,0.0,80.72941425092652,0.0
-GR,test,ridge,imbalance_volume_t+75min,imbalance_volume,t+75min,volume [MWh],70.04637056223028,0.0,94.27752833630312,0.0,0.15301584549722202,0.0,108.77749697614438,0.0
-GR,test,lightgbm,imbalance_price_long_t+15min,imbalance_price_long,t+15min,long price [EUR/MWh],63.30865321340695,0.0,115.02867014562122,0.0,0.4786002202531502,0.0,70.61219168419535,0.0
-GR,test,lightgbm,imbalance_price_short_t+15min,imbalance_price_short,t+15min,short price = long price (single pricing),63.30865321340695,0.0,115.02867014562122,0.0,0.4786002202531502,0.0,70.61219168419535,0.0
-GR,test,lightgbm,imbalance_volume_t+15min,imbalance_volume,t+15min,volume [MWh],40.34469486426466,0.0,55.90691188316526,0.0,0.7020411508867062,0.0,73.28221459855112,0.0
-GR,test,lightgbm,imbalance_price_long_t+30min,imbalance_price_long,t+30min,long price [EUR/MWh],71.64878093582487,0.0,123.76134700426617,0.0,0.3964827697450145,0.0,75.94366059997456,0.0
-GR,test,lightgbm,imbalance_price_short_t+30min,imbalance_price_short,t+30min,short price = long price (single pricing),71.64878093582487,0.0,123.76134700426617,0.0,0.3964827697450145,0.0,75.94366059997456,0.0
-GR,test,lightgbm,imbalance_volume_t+30min,imbalance_volume,t+30min,volume [MWh],49.98530114508591,0.0,67.78115955783538,0.0,0.5620746696167753,0.0,86.21384292838381,0.0
-GR,test,lightgbm,imbalance_price_long_t+45min,imbalance_price_long,t+45min,long price [EUR/MWh],74.66771031398535,0.0,127.31776955986109,0.0,0.3613249956129786,0.0,78.2685466997332,0.0
-GR,test,lightgbm,imbalance_price_short_t+45min,imbalance_price_short,t+45min,short price = long price (single pricing),74.66771031398535,0.0,127.31776955986109,0.0,0.3613249956129786,0.0,78.2685466997332,0.0
-GR,test,lightgbm,imbalance_volume_t+45min,imbalance_volume,t+45min,volume [MWh],56.05766457588105,0.0,75.67166794543753,0.0,0.45422874743387176,0.0,94.4316210475126,0.0
-GR,test,lightgbm,imbalance_price_long_t+60min,imbalance_price_long,t+60min,long price [EUR/MWh],77.50539839706403,0.0,130.3675753547448,0.0,0.33031623832703827,0.0,80.0136269154462,0.0
-GR,test,lightgbm,imbalance_price_short_t+60min,imbalance_price_short,t+60min,short price = long price (single pricing),77.50539839706403,0.0,130.3675753547448,0.0,0.33031623832703827,0.0,80.0136269154462,0.0
-GR,test,lightgbm,imbalance_volume_t+60min,imbalance_volume,t+60min,volume [MWh],64.22460369940967,0.0,86.48099851939037,0.0,0.28723915126839517,0.0,105.49355558477296,0.0
-GR,test,lightgbm,imbalance_price_long_t+75min,imbalance_price_long,t+75min,long price [EUR/MWh],80.05632233505864,0.0,132.36095518260404,0.0,0.3089622632865232,0.0,82.11058208493334,0.0
-GR,test,lightgbm,imbalance_price_short_t+75min,imbalance_price_short,t+75min,short price = long price (single pricing),80.05632233505864,0.0,132.36095518260404,0.0,0.3089622632865232,0.0,82.11058208493334,0.0
-GR,test,lightgbm,imbalance_volume_t+75min,imbalance_volume,t+75min,volume [MWh],70.99111628353444,0.0,95.43668284142477,0.0,0.13206024544582284,0.0,113.49343217565624,0.0
-GR,test,nn_ensemble,imbalance_price_long_t+15min,imbalance_price_long,t+15min,long price [EUR/MWh],64.48550097747781,0.0,114.25015665620421,0.0,0.48563399957178766,0.0,70.52454583428016,0.0
-GR,test,nn_ensemble,imbalance_price_short_t+15min,imbalance_price_short,t+15min,short price = long price (single pricing),64.44521463047126,0.0,114.22675884183819,0.0,0.48584465675057553,0.0,70.51261954182138,0.0
-GR,test,nn_ensemble,imbalance_volume_t+15min,imbalance_volume,t+15min,volume [MWh],42.69296867302413,0.0,57.392874939014504,0.0,0.6859916184392167,0.0,76.79909851608289,0.0
-GR,test,nn_ensemble,imbalance_price_long_t+30min,imbalance_price_long,t+30min,long price [EUR/MWh],71.8483289797619,0.0,123.31741133667697,0.0,0.4008046732695085,0.0,76.65032393106172,0.0
-GR,test,nn_ensemble,imbalance_price_short_t+30min,imbalance_price_short,t+30min,short price = long price (single pricing),71.78102479829167,0.0,123.31026320161227,0.0,0.4008741363719637,0.0,76.6117350677537,0.0
-GR,test,nn_ensemble,imbalance_volume_t+30min,imbalance_volume,t+30min,volume [MWh],52.062643539664805,0.0,70.0677654209469,0.0,0.5320293537439065,0.0,88.54668245968143,0.0
-GR,test,nn_ensemble,imbalance_price_long_t+45min,imbalance_price_long,t+45min,long price [EUR/MWh],74.98067642629935,0.0,127.09886342133257,0.0,0.3635193426727825,0.0,78.78794388318893,0.0
-GR,test,nn_ensemble,imbalance_price_short_t+45min,imbalance_price_short,t+45min,short price = long price (single pricing),75.0389450166836,0.0,127.11106501465076,0.0,0.36339713149478414,0.0,78.93471040327911,0.0
-GR,test,nn_ensemble,imbalance_volume_t+45min,imbalance_volume,t+45min,volume [MWh],59.126566628520266,0.0,79.59879440804767,0.0,0.3961111334762557,0.0,97.44137721450025,0.0
-GR,test,nn_ensemble,imbalance_price_long_t+60min,imbalance_price_long,t+60min,long price [EUR/MWh],77.38484676512375,0.0,129.85486284908472,0.0,0.33557337471154136,0.0,80.51385840705052,0.0
-GR,test,nn_ensemble,imbalance_price_short_t+60min,imbalance_price_short,t+60min,short price = long price (single pricing),77.41071292481544,0.0,129.8457264195117,0.0,0.3356668679143243,0.0,80.5518542748862,0.0
-GR,test,nn_ensemble,imbalance_volume_t+60min,imbalance_volume,t+60min,volume [MWh],65.65244634522871,0.0,88.31555124521573,0.0,0.2566782963161178,0.0,104.99131664713373,0.0
-GR,test,nn_ensemble,imbalance_price_long_t+75min,imbalance_price_long,t+75min,long price [EUR/MWh],79.87501780181067,0.0,131.9881961463782,0.0,0.31284902646538026,0.0,82.24086713542302,0.0
-GR,test,nn_ensemble,imbalance_price_short_t+75min,imbalance_price_short,t+75min,short price = long price (single pricing),79.86522160723598,0.0,131.99659921083813,0.0,0.31276152837236737,0.0,82.2037164103519,0.0
-GR,test,nn_ensemble,imbalance_volume_t+75min,imbalance_volume,t+75min,volume [MWh],71.30493756850191,0.0,95.80775474979093,0.0,0.12529776847073448,0.0,111.87992651389077,0.0
+GR,test,nn,imbalance_price_long_t+15min,imbalance_price_long,t+15min,long price [EUR/MWh],65.72906406961853,0.9422168049526936,114.94660794181081,0.5335080400931894,0.49813252898313237,0.004662207913151002,69.83345917699968,1.6470942560635422
+GR,test,nn,imbalance_price_short_t+15min,imbalance_price_short,t+15min,short price = long price (single pricing),65.70918821526246,0.9764639040216072,114.94701601984848,0.5448087836268829,0.49812850279048115,0.004757083430362986,69.77693416185663,1.633078661042677
+GR,test,nn,imbalance_volume_t+15min,imbalance_volume,t+15min,volume [MWh],44.1738208984932,1.4336111040670072,59.14359669994699,1.979029023684324,0.6670955529276373,0.022381754687278543,78.8571154333476,1.8765621753356976
+GR,test,nn,imbalance_price_long_t+30min,imbalance_price_long,t+30min,long price [EUR/MWh],73.04850908935705,0.856203241154418,124.02388051442871,0.42822551596588415,0.41594580098154765,0.0040329430196498674,75.85157169907694,1.1237368741858684
+GR,test,nn,imbalance_price_short_t+30min,imbalance_price_short,t+30min,short price = long price (single pricing),72.9809833326346,0.794875310677837,124.01046246524209,0.4376805996523096,0.4160718585305666,0.0041215997157807395,75.80961831198465,1.0949246105881452
+GR,test,nn,imbalance_volume_t+30min,imbalance_volume,t+30min,volume [MWh],53.25344846260763,1.3192912361533153,71.46319381556144,1.8455920654768259,0.5143474635160039,0.02514747591984256,89.99489823310562,1.6806096414039617
+GR,test,nn,imbalance_price_long_t+45min,imbalance_price_long,t+45min,long price [EUR/MWh],76.21382770067754,0.8068548944092837,127.89933683340202,0.4106262205893129,0.37905883218921765,0.003987108198791211,77.98162226180291,1.1452645561219443
+GR,test,nn,imbalance_price_short_t+45min,imbalance_price_short,t+45min,short price = long price (single pricing),76.28483751420623,0.8639745882165516,127.92425311077008,0.42552957573461864,0.3788164049830703,0.004133262394751104,78.10619358047596,1.1003136939844285
+GR,test,nn,imbalance_volume_t+45min,imbalance_volume,t+45min,volume [MWh],60.12297714233136,1.2256816022249113,80.78248061073583,1.7368422502552545,0.37976105179820885,0.02668463883620137,98.27013244841783,1.6017402874607305
+GR,test,nn,imbalance_price_long_t+60min,imbalance_price_long,t+60min,long price [EUR/MWh],78.71877860248087,0.783706915849602,130.8025842906272,0.3696050931463449,0.3505777608687845,0.003669506904702902,79.72571423709913,0.9792331690030733
+GR,test,nn,imbalance_price_short_t+60min,imbalance_price_short,t+60min,short price = long price (single pricing),78.75050788804812,0.8365240819402511,130.80229615945606,0.379128762151347,0.3505803512706389,0.0037639523328950705,79.72709478366515,1.0078521483230816
+GR,test,nn,imbalance_volume_t+60min,imbalance_volume,t+60min,volume [MWh],66.54122737960716,1.4147840286000823,89.40301692172709,1.9709324997171564,0.24050471630935505,0.03355861617863728,105.56800070347671,1.700427220376937
+GR,test,nn,imbalance_price_long_t+75min,imbalance_price_long,t+75min,long price [EUR/MWh],81.24000043452904,0.802142115539137,133.03531110807896,0.36442186467639665,0.3276577166997318,0.003682892302405031,81.38276926399864,1.05559811132786
+GR,test,nn,imbalance_price_short_t+75min,imbalance_price_short,t+75min,short price = long price (single pricing),81.24174701712697,0.6611996139663154,133.04656141680337,0.33607172768775034,0.32754475211792666,0.003397815495421805,81.39563187315167,0.8626155447093271
+GR,test,nn,imbalance_volume_t+75min,imbalance_volume,t+75min,volume [MWh],72.07773194813439,1.317748992805942,96.7707320952655,1.8750096263140925,0.11045134966611232,0.03457151403127667,111.98761651598637,1.4783508233341072
+GR,test,naive,imbalance_price_long_t+15min,imbalance_price_long,t+15min,long price [EUR/MWh],44.99716135873981,0.0,126.65006287559174,0.0,0.3907462770726855,0.0,31.876733290805227,0.0
+GR,test,naive,imbalance_price_short_t+15min,imbalance_price_short,t+15min,short price = long price (single pricing),44.99716135873981,0.0,126.65006287559174,0.0,0.3907462770726855,0.0,31.876733290805227,0.0
+GR,test,naive,imbalance_volume_t+15min,imbalance_volume,t+15min,volume [MWh],30.19531675868589,0.0,43.17954696902236,0.0,0.8227548733875855,0.0,59.867670376734004,0.0
+GR,test,naive,imbalance_price_long_t+30min,imbalance_price_long,t+30min,long price [EUR/MWh],58.622483268246896,0.0,143.52550847574923,0.0,0.2178401296401744,0.0,41.546676349396726,0.0
+GR,test,naive,imbalance_price_short_t+30min,imbalance_price_short,t+30min,short price = long price (single pricing),58.622483268246896,0.0,143.52550847574923,0.0,0.2178401296401744,0.0,41.546676349396726,0.0
+GR,test,naive,imbalance_volume_t+30min,imbalance_volume,t+30min,volume [MWh],41.70775740640993,0.0,57.934306361205365,0.0,0.6810351134458477,0.0,73.97826081967348,0.0
+GR,test,naive,imbalance_price_long_t+45min,imbalance_price_long,t+45min,long price [EUR/MWh],67.41625946000562,0.0,152.30189521562505,0.0,0.11951896165613896,0.0,48.11582908668367,0.0
+GR,test,naive,imbalance_price_short_t+45min,imbalance_price_short,t+45min,short price = long price (single pricing),67.41625946000562,0.0,152.30189521562505,0.0,0.11951896165613896,0.0,48.11582908668367,0.0
+GR,test,naive,imbalance_volume_t+45min,imbalance_volume,t+45min,volume [MWh],49.28748272959868,0.0,67.91684107772242,0.0,0.5617934046722384,0.0,82.16894566835298,0.0
+GR,test,naive,imbalance_price_long_t+60min,imbalance_price_long,t+60min,long price [EUR/MWh],75.36114866684606,0.0,160.22043302043508,0.0,0.025623407255423336,0.0,53.87975664910266,0.0
+GR,test,naive,imbalance_price_short_t+60min,imbalance_price_short,t+60min,short price = long price (single pricing),75.36114866684606,0.0,160.22043302043508,0.0,0.025623407255423336,0.0,53.87975664910266,0.0
+GR,test,naive,imbalance_volume_t+60min,imbalance_volume,t+60min,volume [MWh],55.863203743603464,0.0,76.69982589383052,0.0,0.44127452740972417,0.0,88.9261360097248,0.0
+GR,test,naive,imbalance_price_long_t+75min,imbalance_price_long,t+75min,long price [EUR/MWh],82.35245105036404,0.0,166.57510552285845,0.0,-0.05407982457879568,0.0,59.168946111404594,0.0
+GR,test,naive,imbalance_price_short_t+75min,imbalance_price_short,t+75min,short price = long price (single pricing),82.35245105036404,0.0,166.57510552285845,0.0,-0.05407982457879568,0.0,59.168946111404594,0.0
+GR,test,naive,imbalance_volume_t+75min,imbalance_volume,t+75min,volume [MWh],62.22519812146506,0.0,85.10479663256609,0.0,0.3122561499049644,0.0,94.99883391662485,0.0
+GR,test,ridge,imbalance_price_long_t+15min,imbalance_price_long,t+15min,long price [EUR/MWh],62.26368378503805,0.0,111.203807187695,0.0,0.5302933765314921,0.0,66.40662580764187,0.0
+GR,test,ridge,imbalance_price_short_t+15min,imbalance_price_short,t+15min,short price = long price (single pricing),62.26368378503805,0.0,111.203807187695,0.0,0.5302933765314921,0.0,66.40662580764187,0.0
+GR,test,ridge,imbalance_volume_t+15min,imbalance_volume,t+15min,volume [MWh],32.992404645936205,0.0,46.092831747147656,0.0,0.7980309045997415,0.0,64.29298495709862,0.0
+GR,test,ridge,imbalance_price_long_t+30min,imbalance_price_long,t+30min,long price [EUR/MWh],73.08721278957155,0.0,122.54305839225724,0.0,0.42981633374397654,0.0,73.92532591254249,0.0
+GR,test,ridge,imbalance_price_short_t+30min,imbalance_price_short,t+30min,short price = long price (single pricing),73.08721278957155,0.0,122.54305839225724,0.0,0.42981633374397654,0.0,73.92532591254249,0.0
+GR,test,ridge,imbalance_volume_t+30min,imbalance_volume,t+30min,volume [MWh],46.1447822288812,0.0,62.775344912137804,0.0,0.6255020298498432,0.0,81.35239855255072,0.0
+GR,test,ridge,imbalance_price_long_t+45min,imbalance_price_long,t+45min,long price [EUR/MWh],77.16158958192086,0.0,127.40865865316638,0.0,0.3838204518652608,0.0,76.40088915901035,0.0
+GR,test,ridge,imbalance_price_short_t+45min,imbalance_price_short,t+45min,short price = long price (single pricing),77.16158958192086,0.0,127.40865865316638,0.0,0.3838204518652608,0.0,76.40088915901035,0.0
+GR,test,ridge,imbalance_volume_t+45min,imbalance_volume,t+45min,volume [MWh],54.68221121696099,0.0,73.91703135184865,0.0,0.4809454687157195,0.0,91.63346068718619,0.0
+GR,test,ridge,imbalance_price_long_t+60min,imbalance_price_long,t+60min,long price [EUR/MWh],80.36021529656522,0.0,131.10315916701205,0.0,0.3475948900359269,0.0,78.307635130993,0.0
+GR,test,ridge,imbalance_price_short_t+60min,imbalance_price_short,t+60min,short price = long price (single pricing),80.36021529656522,0.0,131.10315916701205,0.0,0.3475948900359269,0.0,78.307635130993,0.0
+GR,test,ridge,imbalance_volume_t+60min,imbalance_volume,t+60min,volume [MWh],62.30332620888072,0.0,83.99142717411881,0.0,0.3299925420529515,0.0,100.35075559167782,0.0
+GR,test,ridge,imbalance_price_long_t+75min,imbalance_price_long,t+75min,long price [EUR/MWh],82.98811237324972,0.0,133.74348623621708,0.0,0.3204857230290623,0.0,79.93735987577641,0.0
+GR,test,ridge,imbalance_price_short_t+75min,imbalance_price_short,t+75min,short price = long price (single pricing),82.98811237324972,0.0,133.74348623621708,0.0,0.3204857230290623,0.0,79.93735987577641,0.0
+GR,test,ridge,imbalance_volume_t+75min,imbalance_volume,t+75min,volume [MWh],69.96571416555638,0.0,94.20495136395289,0.0,0.15731337984453952,0.0,108.42733898798802,0.0
+GR,test,lightgbm,imbalance_price_long_t+15min,imbalance_price_long,t+15min,long price [EUR/MWh],63.65234459616166,0.0,114.98933033025864,0.0,0.49777021901775775,0.0,69.79828890277973,0.0
+GR,test,lightgbm,imbalance_price_short_t+15min,imbalance_price_short,t+15min,short price = long price (single pricing),63.65234459616166,0.0,114.98933033025864,0.0,0.49777021901775775,0.0,69.79828890277973,0.0
+GR,test,lightgbm,imbalance_volume_t+15min,imbalance_volume,t+15min,volume [MWh],40.25585462874163,0.0,55.78133793541745,0.0,0.7042014821530638,0.0,73.09727372823835,0.0
+GR,test,lightgbm,imbalance_price_long_t+30min,imbalance_price_long,t+30min,long price [EUR/MWh],72.03662774427389,0.0,123.8502543248324,0.0,0.41758688316402603,0.0,75.09348686863332,0.0
+GR,test,lightgbm,imbalance_price_short_t+30min,imbalance_price_short,t+30min,short price = long price (single pricing),72.03662774427389,0.0,123.8502543248324,0.0,0.41758688316402603,0.0,75.09348686863332,0.0
+GR,test,lightgbm,imbalance_volume_t+30min,imbalance_volume,t+30min,volume [MWh],49.93481848876866,0.0,67.712924849723,0.0,0.5642730723291389,0.0,86.01133736530697,0.0
+GR,test,lightgbm,imbalance_price_long_t+45min,imbalance_price_long,t+45min,long price [EUR/MWh],75.10168521015238,0.0,127.5666124641955,0.0,0.3822916980166223,0.0,77.42068069084422,0.0
+GR,test,lightgbm,imbalance_price_short_t+45min,imbalance_price_short,t+45min,short price = long price (single pricing),75.10168521015238,0.0,127.5666124641955,0.0,0.3822916980166223,0.0,77.42068069084422,0.0
+GR,test,lightgbm,imbalance_volume_t+45min,imbalance_volume,t+45min,volume [MWh],56.00085199407436,0.0,75.58530417053738,0.0,0.45725143484754693,0.0,94.10086267981794,0.0
+GR,test,lightgbm,imbalance_price_long_t+60min,imbalance_price_long,t+60min,long price [EUR/MWh],78.03933236744665,0.0,130.7519075393648,0.0,0.35108605497263,0.0,79.18725995756718,0.0
+GR,test,lightgbm,imbalance_price_short_t+60min,imbalance_price_short,t+60min,short price = long price (single pricing),78.03933236744665,0.0,130.7519075393648,0.0,0.35108605497263,0.0,79.18725995756718,0.0
+GR,test,lightgbm,imbalance_volume_t+60min,imbalance_volume,t+60min,volume [MWh],64.1075901859764,0.0,86.32135089447236,0.0,0.29230492735915403,0.0,105.12494677484918,0.0
+GR,test,lightgbm,imbalance_price_long_t+75min,imbalance_price_long,t+75min,long price [EUR/MWh],80.59484696213214,0.0,132.77438614209555,0.0,0.3302975138339126,0.0,81.26576878239244,0.0
+GR,test,lightgbm,imbalance_price_short_t+75min,imbalance_price_short,t+75min,short price = long price (single pricing),80.59484696213214,0.0,132.77438614209555,0.0,0.3302975138339126,0.0,81.26576878239244,0.0
+GR,test,lightgbm,imbalance_volume_t+75min,imbalance_volume,t+75min,volume [MWh],70.87176458478693,0.0,95.3040404560015,0.0,0.1375354260500773,0.0,113.06822092245685,0.0
+GR,test,nn_ensemble,imbalance_price_long_t+15min,imbalance_price_long,t+15min,long price [EUR/MWh],64.92415170639975,0.0,114.25298896684647,0.0,0.504181744359983,0.0,69.8174753981308,0.0
+GR,test,nn_ensemble,imbalance_price_short_t+15min,imbalance_price_short,t+15min,short price = long price (single pricing),64.8825674287887,0.0,114.23067315246841,0.0,0.5043754111987121,0.0,69.8049995158548,0.0
+GR,test,nn_ensemble,imbalance_volume_t+15min,imbalance_volume,t+15min,volume [MWh],42.66240247112772,0.0,57.33581914032596,0.0,0.6874854923680949,0.0,76.62821505873252,0.0
+GR,test,nn_ensemble,imbalance_price_long_t+30min,imbalance_price_long,t+30min,long price [EUR/MWh],72.38688858564176,0.0,123.43300050054063,0.0,0.4215045939852827,0.0,75.89988010059436,0.0
+GR,test,nn_ensemble,imbalance_price_short_t+30min,imbalance_price_short,t+30min,short price = long price (single pricing),72.3229597879304,0.0,123.42896964635158,0.0,0.42154237630519475,0.0,75.85777370793005,0.0
+GR,test,nn_ensemble,imbalance_volume_t+30min,imbalance_volume,t+30min,volume [MWh],52.025919177242436,0.0,70.01016079608284,0.0,0.5342065221192747,0.0,88.29770722663451,0.0
+GR,test,nn_ensemble,imbalance_price_long_t+45min,imbalance_price_long,t+45min,long price [EUR/MWh],75.61240428066434,0.0,127.34763901280489,0.0,0.3844105224490486,0.0,78.03476527480613,0.0
+GR,test,nn_ensemble,imbalance_price_short_t+45min,imbalance_price_short,t+45min,short price = long price (single pricing),75.6720688813588,0.0,127.3624009514769,0.0,0.3842677978429603,0.0,78.1787305178678,0.0
+GR,test,nn_ensemble,imbalance_volume_t+45min,imbalance_volume,t+45min,volume [MWh],59.08011786351604,0.0,79.57406749462535,0.0,0.3984564566141481,0.0,97.14420691654142,0.0
+GR,test,nn_ensemble,imbalance_price_long_t+60min,imbalance_price_long,t+60min,long price [EUR/MWh],78.113219493557,0.0,130.24517189259436,0.0,0.35610610614204385,0.0,79.7649390206234,0.0
+GR,test,nn_ensemble,imbalance_price_short_t+60min,imbalance_price_short,t+60min,short price = long price (single pricing),78.13794754931963,0.0,130.23494859105142,0.0,0.35620718417810426,0.0,79.8008100286862,0.0
+GR,test,nn_ensemble,imbalance_volume_t+60min,imbalance_volume,t+60min,volume [MWh],65.5900740867496,0.0,88.2853725290045,0.0,0.25973498834340725,0.0,104.63266020894241,0.0
+GR,test,nn_ensemble,imbalance_price_long_t+75min,imbalance_price_long,t+75min,long price [EUR/MWh],80.65090740346243,0.0,132.47016164473908,0.0,0.3333629618414933,0.0,81.48046230381509,0.0
+GR,test,nn_ensemble,imbalance_price_short_t+75min,imbalance_price_short,t+75min,short price = long price (single pricing),80.64542894427969,0.0,132.48299063156304,0.0,0.3332338355266674,0.0,81.44590900912017,0.0
+GR,test,nn_ensemble,imbalance_volume_t+75min,imbalance_volume,t+75min,volume [MWh],71.21950278295189,0.0,95.7686620162753,0.0,0.12910563821703114,0.0,111.463864912663,0.0

@@ -11,6 +11,8 @@ REFERENCE_DIR = DATA_DIR / "reference"
 
 ENTSOE_DIR = RAW_DIR / "entsoe"
 BALTIC_DIR = RAW_DIR / "baltic"
+EMS_DIR = RAW_DIR / "ems"
+SWISSGRID_DIR = RAW_DIR / "swissgrid"
 WEATHER_DIR = RAW_DIR / "weather"
 ERA5_RAW_DIR = INTERIM_DIR / "era5_raw"
 FX_RATES_PATH = REFERENCE_DIR / "ecb_eur_rates.csv"

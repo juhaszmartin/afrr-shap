@@ -10,7 +10,9 @@ import polars as pl
 from afrr_shap.config import DEFAULT_CONFIG, DEV_START, TEST_START, TIME_FEATURES
 from afrr_shap.paths import (
     BALTIC_DIR,
+    EMS_DIR,
     ENTSOE_DIR,
+    SWISSGRID_DIR,
     FX_RATES_PATH,
     PROCESSED_DIR,
     WEATHER_DIR,
@@ -74,6 +76,12 @@ TRAIN_START = {
     # CZ (OTE) settles every 15 min with a single imbalance price from 1 July 2024 (local midnight). Before, ENTSO-E
     # "Long" held the imbalance price in the system's direction and "Short" the counter-imbalance price, hourly
     "CZ": datetime(2024, 6, 30, 22, tzinfo=UTC),
+    # Features broken at the start of the data (see FAKE_VALUES): the AT day-ahead solar forecast is 2 x the actual
+    # until Feb 2020, CH and EE solar cover only part of the fleet until 2019 / Jan 2020. Starting later keeps these
+    # features for the remaining years instead of dropping them for being more than 10% missing in training.
+    "AT": datetime(2020, 2, 29, 23, tzinfo=UTC),
+    "CH": datetime(2019, 12, 31, 23, tzinfo=UTC),
+    "EE": datetime(2020, 1, 31, 22, tzinfo=UTC),
 }
 # Local clock per country for calendar features
 LOCAL_TZ = {
@@ -146,7 +154,62 @@ BAD_DATA = {
             datetime(2025, 1, 1, 0, tzinfo=UTC),
         ),
     ],
+    # SK volumes are exactly 0 for whole local days (the API serves the same); OKTE's final settlement has the real
+    # system imbalance on these days (iszo.okte.sk, checked 2026-12-05). Three of them are the DST-change days.
+    ("SK", "imbalance_volumes"): [
+        (
+            datetime(2024, 10, 26, 22, tzinfo=UTC),
+            datetime(2024, 10, 27, 23, tzinfo=UTC),
+        ),
+        (
+            datetime(2025, 2, 11, 23, tzinfo=UTC),
+            datetime(2025, 3, 9, 23, tzinfo=UTC),
+        ),
+        (
+            datetime(2025, 3, 29, 23, tzinfo=UTC),
+            datetime(2025, 3, 30, 22, tzinfo=UTC),
+        ),
+        (
+            datetime(2025, 5, 31, 22, tzinfo=UTC),
+            datetime(2025, 6, 7, 22, tzinfo=UTC),
+        ),
+        (
+            datetime(2025, 10, 25, 22, tzinfo=UTC),
+            datetime(2025, 10, 26, 23, tzinfo=UTC),
+        ),
+    ],
+    # CZ publishes 0 for volume and both prices from local noon of 4 July 2025 to midnight (the API serves the same),
+    # between quarter-hours priced at 3,000-12,000 EUR/MWh
+    ("CZ", "imbalance_volumes"): [
+        (
+            datetime(2025, 7, 4, 10, tzinfo=UTC),
+            datetime(2025, 7, 4, 22, tzinfo=UTC),
+        ),
+    ],
+    ("CZ", "imbalance_prices"): [
+        (
+            datetime(2025, 7, 4, 10, tzinfo=UTC),
+            datetime(2025, 7, 4, 22, tzinfo=UTC),
+        ),
+    ],
+    # LV volumes for the local day 31 Dec 2024 are all 0 on ENTSO-E (API too); the Baltic dashboard has real values
+    ("LV", "imbalance_volumes"): [
+        (
+            datetime(2024, 12, 30, 22, tzinfo=UTC),
+            datetime(2024, 12, 31, 22, tzinfo=UTC),
+        ),
+    ],
 }
+
+# SK publishes one imbalance price per quarter-hour, in either the Long or the Short field with 0 in the other.
+# Checked against OKTE's final settlement (iszo.okte.sk, 2026-12-05): from 1 July 2024 (local midnight), when the
+# price is in the Short field it carries the opposite sign (Short = -OKTE system imbalance price, 2024-07 to 2026-09);
+# before that the one-sided rows (6 Dec 2023) carry the price as published. Long and Short are set to that one price.
+SK_ONE_SIDED_PRICE_SIGN_FLIP_FROM = datetime(2024, 6, 30, 22, tzinfo=UTC)
+
+# Volumes published as MW (average power over the quarter-hour) instead of MWh per quarter-hour; divided by 4.
+# FI: ENTSO-E FI = 4 x eSett's imbalance (MWh) in every month checked 2023-2026 (median ratio 3.83-4.02).
+VOLUME_MW_TO_MWH = {"FI": datetime(2023, 1, 1, tzinfo=UTC)}
 
 # Imbalance volume sign convention, for every country: positive = system long (surplus), negative = short
 # (deficit), as the EB GL 'imbalance' (Art. 2(8)) and as published by most TSOs. Periods in which the
@@ -191,6 +254,68 @@ BALTIC_SOURCES = {
 # repeats are divided by 4; summed per hour they give the hourly value instead of 4x it. Hourly rows are untouched.
 BALTIC_HOURLY_UNTIL = {"EE": datetime(2025, 3, 31, 21, tzinfo=UTC)}
 
+# Categories read from the TSO's own settlement data instead of ENTSO-E (scripts/ems_download.py). RS imbalance price:
+# EMS's final settlement price. ENTSO-E equals it in most months (median 99.9% of periods identical) but serves EMS's
+# preliminary or other values in 20 of 72 months 2021-2026, among them Jan and Apr 2023 (r 0.01 and 0.82), Mar, Jul and
+# Sep-Nov 2025 and every month from July 2026 (MAE 18-40 EUR/MWh). RS is single-priced (Long = Short on ENTSO-E).
+EMS_SOURCES = {"RS": {"imbalance_prices"}}
+
+# CH actual load from Swissgrid's measured consumption of the control block (scripts/swissgrid_download.py). ENTSO-E's
+# CH actual load equals it (r = 1.000) where it is a measurement, but is 1 h late in 2019 - Aug 2021 and Sep 2023 -
+# Dec 2024, a copy of the load forecast Sep 2021 - Dec 2022, and not the measurement in 2026 (r 0.76). Swissgrid covers
+# 2019 to the end of its last published month; later periods stay empty.
+SWISSGRID_SOURCES = {"CH": {"load"}}
+
+# Feature series published with wrong time labels on ENTSO-E (the API serves the same). Checked on 2026-12-05 against
+# references with a trusted clock: ERA5 irradiance for solar (morning-ramp timing per day), RTE eCO2mix consumption for
+# FR load, the series' own profile in the other years, and the other series of the same file. Per (country, category):
+# list of (columns or None for all, start, end, hours); local dates [start, end) or UTC datetimes; the values labelled
+# t in the window belong to t + hours, so "1 h late" is -1.
+TIME_SHIFTS = {
+    # whole generation file 1 h late; day by day at first (ERA5 solar ramp +0.7 h on these days, 0.0 between)
+    ("FR", "generation"): [
+        (None, (2023, 8, 29), (2023, 9, 1), -1),
+        (None, (2023, 9, 4), (2023, 9, 7), -1),
+        (None, (2023, 9, 9), (2023, 9, 13), -1),
+        (None, (2023, 9, 15), (2024, 4, 2), -1),
+    ],
+    # actual load 1 h late against RTE's consumption (morning ramp +0.6 h against a -0.5 h baseline)
+    ("FR", "load"): [(None, (2023, 7, 21), (2023, 11, 1), -1), (None, (2024, 2, 1), (2024, 4, 1), -1)],
+    # wind and solar forecasts 1 h late during summer time 2021 only (CEST labelled as CET)
+    ("FR", "wind_and_solar_forecast"): [
+        (None, datetime(2021, 3, 28, 1, tzinfo=UTC), datetime(2021, 10, 31, 1, tzinfo=UTC), -1)
+    ],
+    # whole generation file 1 h late from the start of the data to 4 Feb 2020 (ERA5 solar ramp +1.0 h)
+    ("SK", "generation"): [(None, (2019, 1, 1), (2020, 2, 5), -1)],
+    # solar column only (the other SI types keep their profile): 1 h early until the DST change, 1 h late in Jan-Feb 2026
+    ("SI", "generation"): [
+        (["generation - Solar - Actual Aggregated"], (2025, 9, 1), (2025, 10, 26), 1),
+        (["generation - Solar - Actual Aggregated"], (2026, 1, 1), (2026, 3, 1), -1),
+    ],
+}
+
+# Periods in which a feature series is not what it claims to be; blanked, so these rows drop out of the samples.
+FAKE_VALUES = {
+    # CH load forecast: equal to the measured consumption, 1 h late (r = 1.000 against Swissgrid), Sep 2021 - Dec 2022;
+    # 1-2 Jan 2023 match neither the forecast nor the measurement
+    ("CH", "load_forecast"): [(None, (2021, 9, 1), (2023, 1, 3))],
+    # AT day-ahead solar forecast = 2 x the actual solar (r = 1.000) from the start of the data to Feb 2020
+    ("AT", "wind_and_solar_forecast"): [(["wind_and_solar_forecast - Solar"], (2019, 1, 1), (2020, 3, 1))],
+    # partial coverage: CH solar peaks at ~300 MW in 2019 against ~1,800 MW from 2020 (x5.6 relative to ERA5
+    # irradiance); EE solar is a constant 0.7 MW without a daily profile until Jan 2020
+    ("CH", "generation"): [(["generation - Solar"], (2019, 1, 1), (2020, 1, 1))],
+    ("EE", "generation"): [(["generation - Solar"], (2019, 1, 1), (2020, 2, 1))],
+}
+
+# Columns not used at all, because they are broken for a large part of the country's training years:
+# AT intraday solar forecast = 2.0-2.2 x the actual solar (r = 1.000) in 32 of the 36 months 2019-2021;
+# CH day-ahead solar forecast is 0.07-0.14 x the actual solar in 2020-2023 (x25 jump in 2024), and the CH day-ahead
+# wind forecast is exactly 0 in 2020-2023
+DROP_COLUMNS = {
+    "AT": {"intraday_wind_and_solar_forecast - Solar"},
+    "CH": {"wind_and_solar_forecast - Solar", "wind_and_solar_forecast - Wind Onshore"},
+}
+
 # RS from 2025 (quarter-hourly publication), checked against EMS's own balancing data (aFRR, mFRR, IGCC):
 # - timestamps are early by the Belgrade UTC offset in 2025 (1 h in CET, 2 h in CEST) and by 1 h in 2026;
 #   the value labelled t belongs to t + shift. Unshifted, the volume does not track the EMS IGCC exchange
@@ -228,6 +353,22 @@ def fix_volume_sign(df_cat, country_code):
     )
 
 
+def fix_sk_one_sided_price(df_cat):
+    """One SK price per quarter-hour, published in Long or in Short (see SK_ONE_SIDED_PRICE_SIGN_FLIP_FROM)."""
+    flipped = pl.col("timestamp").dt.convert_time_zone("UTC") >= pl.lit(
+        SK_ONE_SIDED_PRICE_SIGN_FLIP_FROM
+    )
+    short = pl.when(flipped).then(-pl.col("Short")).otherwise(pl.col("Short"))
+    price = (
+        pl.when(pl.col("Long") != 0)
+        .then(pl.col("Long"))
+        .when(pl.col("Short") != 0)
+        .then(short)
+        .otherwise(pl.col("Long"))
+    )
+    return df_cat.with_columns(price.alias("Long"), price.alias("Short"))
+
+
 def fix_rs_volume(df_cat):
     """Moves the 2025+ RS volumes to their true quarter-hour and converts MW to MWh (see RS_15MIN_FROM)."""
     ts = pl.col("timestamp").dt.convert_time_zone("UTC")
@@ -261,9 +402,11 @@ def fix_rs_volume(df_cat):
 # to EUR with the ECB daily reference rate (data/reference/ecb_eur_rates.csv, see get_fx_rates.py).
 # category -> (currency, UTC instant from which the series is already published in EUR, or None)
 LOCAL_CURRENCY = {
+    # HU publishes in EUR from local midnight 1 October 2026 (MAVIR's PICASSO accession): imbalance prices were
+    # ~36,000 HUF in Sep 2026 against a 192 EUR day-ahead median, then 209 against 246 in Oct 2026
     "HU": {
-        "imbalance_prices": ("HUF", None),
-        "activated_balancing_energy_prices": ("HUF", None),
+        "imbalance_prices": ("HUF", datetime(2026, 9, 30, 22)),
+        "activated_balancing_energy_prices": ("HUF", datetime(2026, 9, 30, 22)),
         "procured_balancing_capacity": ("HUF", None),
     },
     "PL": {
@@ -428,6 +571,63 @@ def load_baltic(country_code, cat):
     raise ValueError(f"no Baltic source for {cat}")
 
 
+def load_ems(cat):
+    """RS imbalance price from EMS's settlement data, in the column layout load_entsoe_data builds."""
+    files = sorted(glob.glob(str(EMS_DIR / "year=*" / "data.parquet")))
+    if not files:
+        raise FileNotFoundError(f"no EMS data in {EMS_DIR}; run scripts/ems_download.py")
+    if cat != "imbalance_prices":
+        raise ValueError(f"no EMS source for {cat}")
+    df = pl.concat([pl.read_parquet(f) for f in files]).sort("timestamp")
+    return df.select(
+        pl.col("timestamp").dt.convert_time_zone("UTC"),
+        pl.col("price").alias(f"{cat} - Long"),
+        pl.col("price").alias(f"{cat} - Short"),
+    ).unique(subset=["timestamp"], keep="last")
+
+
+def load_swissgrid(cat):
+    """CH actual load from Swissgrid's measured consumption, in the column layout load_entsoe_data builds."""
+    files = sorted(glob.glob(str(SWISSGRID_DIR / "year=*" / "data.parquet")))
+    if not files:
+        raise FileNotFoundError(f"no Swissgrid data in {SWISSGRID_DIR}; run scripts/swissgrid_download.py")
+    df = pl.concat([pl.read_parquet(f) for f in files]).sort("timestamp")
+    return df.select(
+        pl.col("timestamp").dt.convert_time_zone("UTC"),
+        pl.col("consumption_mw").alias(f"{cat} - Actual Load"),
+    ).unique(subset=["timestamp"], keep="last")
+
+
+def _window(country_code, start, end):
+    """[start, end) as UTC datetimes; tuples are local dates."""
+    lo = local_instant(country_code, start) if isinstance(start, tuple) else start
+    hi = local_instant(country_code, end) if isinstance(end, tuple) else end
+    ts = pl.col("timestamp").dt.convert_time_zone("UTC")
+    return (ts >= lo) & (ts < hi)
+
+
+def fix_time_labels(df, country_code, cat):
+    """Moves the values of TIME_SHIFTS windows to their true time; where they then meet values outside the window
+    (one hour at the start), the values outside it are kept."""
+    for cols, start, end, hours in TIME_SHIFTS.get((country_code, cat), []):
+        cols = [c for c in (cols or df.columns) if c != "timestamp" and c in df.columns]
+        part = df.select("timestamp", *cols)
+        inside = _window(country_code, start, end)
+        moved = part.filter(inside).with_columns(pl.col("timestamp") + pl.duration(hours=hours))
+        part = pl.concat([part.filter(~inside), moved]).unique(subset=["timestamp"], keep="first")
+        df = df.drop(cols).join(part, on="timestamp", how="full", coalesce=True).select(df.columns)
+    return df.sort("timestamp")
+
+
+def blank_fake_values(df, country_code, cat):
+    """Blanks the FAKE_VALUES windows; None means every column of the category (named "{cat} - ...")."""
+    for cols, start, end in FAKE_VALUES.get((country_code, cat), []):
+        cols = [c for c in (cols or [c for c in df.columns if c.startswith(f"{cat} - ")]) if c in df.columns]
+        inside = _window(country_code, start, end)
+        df = df.with_columns([pl.when(inside).then(None).otherwise(pl.col(c)).alias(c) for c in cols])
+    return df
+
+
 def load_entsoe_data(country_code, is_hourly=False):
     """Loads and joins all available ENTSO-E parquet data for a given country."""
     base_dir = ENTSOE_DIR
@@ -500,12 +700,24 @@ def load_entsoe_data(country_code, is_hourly=False):
                         .otherwise(pl.col("Short"))
                         .alias("Short"),
                     )
+                if cat == "imbalance_prices" and country_code == "SK":
+                    df_cat = fix_sk_one_sided_price(df_cat)
                 if cat == "imbalance_volumes":
                     # BA 2019-2021 files call the column "Imbalance Volume", later ones "value"
                     df_cat = df_cat.rename(
                         {c: "value" for c in df_cat.columns if c == "Imbalance Volume"}
                     )
                     df_cat = fix_volume_sign(df_cat, country_code)
+                    if country_code in VOLUME_MW_TO_MWH:
+                        mw = pl.col("timestamp").dt.convert_time_zone("UTC") >= pl.lit(
+                            VOLUME_MW_TO_MWH[country_code]
+                        )
+                        df_cat = df_cat.with_columns(
+                            pl.when(mw)
+                            .then(pl.col("value") / 4)
+                            .otherwise(pl.col("value"))
+                            .alias("value")
+                        )
                     if country_code == "RS":
                         df_cat = fix_rs_volume(df_cat)
                 for lo, hi in BAD_DATA.get((country_code, cat), []):
@@ -594,7 +806,15 @@ def load_entsoe_data(country_code, is_hourly=False):
                 raise RuntimeError(f"Cannot read {f}: {e}") from e
 
         if cat in BALTIC_SOURCES.get(country_code, (None, {}))[1]:
-            dfs = [load_baltic(country_code, cat)]
+            dfs = [
+                load_baltic(country_code, cat).with_columns(
+                    pl.lit(1).alias("_source_priority")
+                )
+            ]
+        if cat in EMS_SOURCES.get(country_code, set()):
+            dfs = [load_ems(cat).with_columns(pl.lit(1).alias("_source_priority"))]
+        if cat in SWISSGRID_SOURCES.get(country_code, set()):
+            dfs = [load_swissgrid(cat).with_columns(pl.lit(1).alias("_source_priority"))]
         if dfs:
             combined_cat_df = pl.concat(dfs, how="diagonal").sort(
                 ["timestamp", "_source_priority"]
@@ -614,6 +834,11 @@ def load_entsoe_data(country_code, is_hourly=False):
             combined_cat_df = combined_cat_df.unique(
                 subset=["timestamp"], keep="last"
             ).drop("_source_priority")
+            combined_cat_df = fix_time_labels(combined_cat_df, country_code, cat)
+            combined_cat_df = blank_fake_values(combined_cat_df, country_code, cat)
+            combined_cat_df = combined_cat_df.drop(
+                [c for c in DROP_COLUMNS.get(country_code, ()) if c in combined_cat_df.columns]
+            )
 
             if joined_df is None:
                 joined_df = combined_cat_df
@@ -947,15 +1172,6 @@ def process_country(country_code):
         print(f"No target columns found for {country_code}. Skipping.")
         return
 
-    # SK publishes a short price of 0 in single-priced periods; there the short price equals the long price
-    if country_code == "SK" and {LONG_PRICE, SHORT_PRICE} <= set(target_cols):
-        df = df.with_columns(
-            pl.when((pl.col(SHORT_PRICE) == 0) & (pl.col(LONG_PRICE) != 0))
-            .then(pl.col(LONG_PRICE))
-            .otherwise(pl.col(SHORT_PRICE))
-            .alias(SHORT_PRICE)
-        )
-
     # Regular time grid over the span with targets, so that a row shift is exactly one time step
     # and lags across missing periods become null instead of silently reaching back days
     has_target = pl.all_horizontal([pl.col(c).is_not_null() for c in target_cols])
@@ -1027,6 +1243,10 @@ def process_country(country_code):
             for c in feature_cols
         ]
     )
+    # FAKE_VALUES periods stay missing: blank-means-zero and the forward fill above must not fill them
+    for (cc, cat) in FAKE_VALUES:
+        if cc == country_code:
+            df = blank_fake_values(df, country_code, cat)
 
     # Column checks only look at rows that can become samples
     non_time_cols = select_feature_columns(

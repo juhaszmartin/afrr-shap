@@ -1,8 +1,12 @@
+import tempfile
 import unittest
 from datetime import UTC, datetime
+from pathlib import Path
+from unittest import mock
 
 import polars as pl
 
+from scripts import preprocess_all
 from scripts.preprocess_all import (
     BALTIC_HOURLY_UNTIL,
     fix_rs_volume,
@@ -80,6 +84,36 @@ class BalticTests(unittest.TestCase):
         self.assertEqual(
             out["value"].to_list(), [40.0, 11.0, 11.0, 11.0, 11.0, 10.0, 12.0]
         )
+
+
+    def test_load_entsoe_data_reads_ee_imbalance_prices_from_the_dashboard(self):
+        ts = datetime(2025, 6, 1, 12, tzinfo=UTC)
+        with tempfile.TemporaryDirectory() as tmp:
+            entsoe, baltic = Path(tmp) / "entsoe", Path(tmp) / "baltic"
+            # an ENTSO-E file exists for the category; the dashboard replaces it
+            f = entsoe / "imbalance_prices" / "country=EE" / "year=2025" / "data.parquet"
+            f.parent.mkdir(parents=True)
+            pl.DataFrame(
+                {"timestamp": [ts], "Long": [1.0], "Short": [1.0]}
+            ).write_parquet(f)
+            g = baltic / "imbalance_prices" / "year=2025" / "data.parquet"
+            g.parent.mkdir(parents=True)
+            pl.DataFrame(
+                {
+                    "timestamp": [ts, ts],
+                    "area": ["Estonia", "Estonia"],
+                    "label": ["Final", "Preliminary"],
+                    "value": [55.0, 60.0],
+                }
+            ).write_parquet(g)
+            with (
+                mock.patch.object(preprocess_all, "ENTSOE_DIR", entsoe),
+                mock.patch.object(preprocess_all, "BALTIC_DIR", baltic),
+            ):
+                out = preprocess_all.load_entsoe_data("EE", is_hourly=True)
+
+        self.assertEqual(out["imbalance_price_long"].to_list(), [55.0])
+        self.assertEqual(out["imbalance_price_short"].to_list(), [55.0])
 
 
 class RsVolumeTests(unittest.TestCase):
