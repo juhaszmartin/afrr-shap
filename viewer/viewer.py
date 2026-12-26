@@ -7,9 +7,10 @@ Reads, and re-reads whenever the files change (refresh the page):
 - experiments/model_zoo/results/metrics/{CC}_{model}.csv model zoo and forecast averages (optional)
 - results/predictions/{CC}.parquet, experiments/model_zoo/results/predictions/{CC}_{model}.parquet
 - figures/shap_{category,mean_abs,raw,test_features,feature_names,stability,info}_*   SHAP of the MLP
+- experiments/model_zoo/results/shap/{model}/          the same files for the other explained models (optional)
 
 Tabs: Leaderboard (which model is best, and where) · Country explorer (skill by horizon, forecast vs actual,
-error by hour of day) · Drivers (what the MLP's forecasts depend on) · About.
+error by hour of day) · Drivers (what the forecasts depend on, and whether the models agree) · About.
 """
 
 import json

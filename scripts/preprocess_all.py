@@ -60,7 +60,7 @@ CC_TO_NAME = {
 }
 
 # Countries where imbalance settlement / aFRR is natively hourly (or 30-min in FR) for most of the data
-# EE: hourly until 2024; its 15-min volumes only start on 2025-05-27
+# EE: hourly until 2024, then hourly values repeated in every quarter-hour until 31 March 2025 (BALTIC_HOURLY_UNTIL)
 HOURLY_COUNTRIES = {"BA", "LT", "LV", "PT", "RS", "FR", "EE"}
 
 # Countries left out of the study, with the reason (checked against the TSO's and regulator's own data)
@@ -70,7 +70,9 @@ EXCLUDED_COUNTRIES = {
     "deviation); prices are administered and in BAM; no ENTSO-E data after 8 Dec 2025, so no test year",
 }
 
-# Cutoff years for countries that transitioned to 15-min settlement under EU EBGL
+# First year used for the countries whose data were hourly before: they become quarter-hourly in the course of this year
+# (HR: on 1 January). The price in ES (until 30 Nov 2024) and FI (until 18 Mar 2025) was still set per hour, so its four
+# quarter-hours are equal (PIPELINE.md §9.4)
 CUTOFF_YEARS = {
     "ES": 2022,
     "RO": 2021,

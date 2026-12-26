@@ -7,19 +7,17 @@ Short-term forecasts of the imbalance price (long and short) and imbalance volum
 ## Quickstart
 
 ```bash
-python -m venv venv
-venv/bin/pip install -r requirements.txt   # tested with Python 3.14.6
-venv/bin/pip install --no-deps -e .        # --no-deps keeps the tested versions
-./run_pipeline.sh                          # preprocess -> train -> SHAP -> plots
+python -m venv .venv
+.venv/bin/pip install -r requirements.txt   # the versions of the final run, with Python 3.14.10
+.venv/bin/pip install --no-deps -e .        # --no-deps keeps these versions
+./run_pipeline.sh                           # preprocess -> train -> SHAP -> plots
 ```
 
-Default pipeline settings live in `configs/default.yaml`; country metadata is in
-`configs/countries.yaml`. The baseline experiment is captured in
-`configs/experiments/baseline.yaml`.
-Set `AFRR_CONFIG=configs/experiments/baseline.yaml` to run with another
-configuration file.
+With uv, `uv sync` installs the newer versions of `uv.lock`. The unit tests pass with them too, but the results were made with `requirements.txt`.
 
-The installed `afrr` CLI exposes the same stages:
+Default pipeline settings live in `configs/default.yaml`; country metadata is in `configs/countries.yaml`. The files in `configs/experiments/` hold the settings of other runs, and what they leave out comes from the default file. For example, `AFRR_CONFIG=configs/experiments/baseline.yaml ./run_pipeline.sh` trains the neural network alone, as in the first version of the study. A run overwrites `data/processed/`, `models/`, `results/` and `figures/`, so move these to `archive/` first.
+
+The installed `afrr` CLI (in `.venv/bin/`) exposes the same stages:
 
 ```bash
 afrr preprocess --countries DE,FR
@@ -29,7 +27,7 @@ afrr report
 afrr pipeline
 ```
 
-`run_pipeline.sh` needs the raw data in `data/raw/` (see below). On a GPU the full run takes a few hours; most of it is training 100 seeds per country and SHAP. Steps can be run per country, e.g. `PYTHONPATH=src .venv/bin/python scripts/train_models.py DE,FR`. Unit tests: `PYTHONPATH=src .venv/bin/python -m pytest tests`.
+`run_pipeline.sh` needs the raw data in `data/raw/` (see below). In the final run it took about two hours with 20 CPU cores and a 12 GB GPU, almost all of it for training. Steps can be run per country, e.g. `PYTHONPATH=src .venv/bin/python scripts/train_models.py DE,FR`. Unit tests: `PYTHONPATH=src .venv/bin/python -m pytest tests`.
 
 ## Data
 
@@ -37,7 +35,7 @@ The raw data is **not in the repository**. To get it:
 
 1. Download the data package of the paper from Zenodo (TODO: DOI) and unpack its `raw_data.zip` in the repository folder. It has the series that may be passed on.
 2. Copy `.env.example` to `.env` and fill in an ENTSO-E API key (free).
-3. Run `PYTHONPATH=src python scripts/download_data.py`. It downloads the series that are missing from their publishers. The SI volume has to be saved by hand (`scripts/borzen_import.py`).
+3. Run `PYTHONPATH=src .venv/bin/python scripts/download_data.py`. It downloads the series that are missing from their publishers. The SI volume has to be saved by hand (`scripts/borzen_import.py`).
 
 `data/reference/data_series.csv` lists every series with its publisher, request parameters, years, the dates on which we accessed it, and whether it is in the package. `scripts/download_data.py --list` prints the ones to be downloaded.
 
@@ -68,20 +66,27 @@ The sources:
 
 | Path | Content |
 |---|---|
-| `scripts/` | the pipeline (see PIPELINE.md §2) |
+| `scripts/` | the pipeline and the downloads (see PIPELINE.md §2) |
+| `src/afrr_shap/` | the package behind the scripts: configuration, paths, data loading, models, metrics, SHAP, the list of data series |
+| `configs/` | settings and country metadata |
+| `tests/` | unit tests |
+| `viewer/` | a local web app to browse the results ([viewer/README.md](viewer/README.md)) |
+| `data/reference/` | ECB rates and `data_series.csv`, the list of all series |
+| `data/raw/` | the raw data (gitignored, see above) |
 | `data/processed/` | feature and target matrices per country (generated, gitignored) |
 | `models/{CC}/` | trained models, scalers and `manifest.json` with the feature layout (generated, gitignored) |
 | `results/` | `{dev,test}/metrics_{CC}.csv` per model and target, `{dev,test}/summary.txt`, and every model's forecasts in `predictions/` (generated, gitignored: large, and the actual values of some operators may not be passed on) |
-| `figures/` | SHAP tables (`shap_mean_abs_*`, `shap_category_*`, `shap_stability_*`) and summary plots; `figures/performance/` has the metric charts from `plot_results.py` |
-| `samples/` | 3-day plots of every model's forecasts against actuals, per split |
+| `figures/` | SHAP tables of the network (`shap_mean_abs_*`, `shap_category_*`, `shap_stability_*`) and summary plots; `figures/performance/` has the metric charts from `plot_results.py` (generated, gitignored) |
+| `samples/` | 3-day plots of every model's forecasts against actuals, per split (generated, gitignored) |
 | `entsoe_availability.md` | the input series each country ends up with (generated by `scripts/get_entsoe_info.py`) |
-| `legacy/` | superseded scripts and notebooks, kept for reference (gitignored) |
-| `archive/` | outputs of earlier runs (gitignored) |
+| `zenodo/` | the data package (generated, gitignored) |
+| `archive/`, `legacy/` | outputs of earlier runs and superseded scripts, on the authors' computer only (gitignored) |
+| `experiments/`, `paper/` | the model comparison, the significance tests, SHAP of all models, the PICASSO study and the manuscript. PIPELINE.md refers to them, but they are **not in this repository yet** |
 
 ## Reproducibility
 
 - Package versions are pinned in `requirements.txt`.
-- Seeds are fixed (training seeds 0–99, SHAP sample seed 42), but PyTorch does not run deterministically on the GPU, so metrics reproduce to within a small tolerance rather than bit for bit (PIPELINE.md §6).
+- Seeds are fixed (training seeds 0–99, SHAP sample seed 42) and training is deterministic, so a rerun on the same hardware with the same package versions gives the same models. Other hardware or versions can change the metrics slightly (PIPELINE.md §6).
 - The data is revised after publication, so results from a fresh download can differ from ours (PIPELINE.md §3.1).
 
 ## Attribution

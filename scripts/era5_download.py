@@ -8,7 +8,8 @@ With --grid, the gridded dataset is used instead. Its CDS queue, not the data vo
 ~10 h per request were seen in Nov 2026). Neighbouring countries therefore share a region: one request
 per region and 4 months (the CDS limit is 121k fields = variables x days x hours) over a box covering the whole
 region, from which each country's box is cropped locally. The crop reproduces the per-country downloads of the
-original notebook (legacy/notebooks/era5_eu.ipynb) to float32 precision (checked for BE and CH).
+original notebook (legacy/notebooks/era5_eu.ipynb, now only in the git history) to float32 precision (checked for BE
+and CH).
 
 Needs CDSAPI_URL and CDSAPI_KEY in .env.
     python scripts/era5_download.py                    # every country whose CSVs are missing from data/raw/weather/

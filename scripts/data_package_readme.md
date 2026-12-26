@@ -38,6 +38,8 @@ The Slovenian imbalance volume is the only series that has to be saved by hand, 
 - Prices are in EUR/MWh, volumes in MWh per settlement period, flows and load in MW. The raw files have the units and currencies of the publisher.
 - The **long price** is paid to a balance responsible party with a surplus, the **short price** is paid by one with a deficit. They are equal in countries with a single price.
 - A **positive volume** means that the system had a surplus (long), a negative one that it had a deficit (short).
+- The series keep the **resolution** of the source. Prices and volumes are quarter-hourly, but hourly until January 2021 in RO, May 2022 in ES, May 2023 in FI, December 2024 in EE and LV and March 2025 in PT, and half-hourly until December 2024 in FR.
+- In three countries the **price was still set per hour** when the data were already quarter-hourly, so the four quarter-hours of an hour have the same price: in ES until 30 November 2024, in FI until 18 March 2025 and in EE until 31 March 2025. The EE volume of January to March 2025 is the hourly volume divided by four.
 
 ## Files in detail
 

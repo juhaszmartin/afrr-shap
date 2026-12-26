@@ -24,10 +24,11 @@ Under dual pricing the short price is at least the long price; under single pric
 | 1 h | EE, FR, LV, PT, RS | t+1 h, t+2 h |
 
 - The hourly countries settled imbalances hourly (FR every 30 min) **until 2024**. Their 15-min inputs are averaged to the hour, except imbalance volumes, which are summed (§4 step 4).
-- **The hourly countries settle every 15 min since January 2025 (FR, LV, RS) or April 2025 (EE, PT)**, so for them the dev and test years are no longer hourly. The pipeline keeps modelling them hourly: their 2025–2026 price target is the mean of four quarter-hour settlement prices, which is smoother than the hourly prices they were trained on (§9.4). The paper says so (Sections 3.1 and 8).
+- **The hourly countries have 15-min prices since January 2025 (FR, LV, RS) or April 2025 (EE, PT)**, so for them the dev and test years are no longer hourly. The pipeline keeps modelling them hourly: their 2025–2026 price target is the mean of four quarter-hour settlement prices, which is smoother than the hourly prices they were trained on (§9.4). The paper says so (Sections 3.1 and 8).
+- **The prices of ES and FI were set per hour in most of the training data:** in ES until 30 November 2024, in FI until 18 March 2025. The four quarter-hours of an hour have the same price there, although the volume is measured per quarter-hour (§9.4).
 - **LT is not modelled.** ENTSO-E has no LT imbalance prices or volumes after 2024-09-30, so it has no dev or test year.
 - **BA is not modelled** (`EXCLUDED_COUNTRIES`, §9.7). Checked against the TSO's (NOSBiH) and the regulator's (SERC) own data, the ENTSO-E BA imbalance volume is not the system imbalance; the prices are administered and published in BAM; and ENTSO-E has no BA data after 2025-12-08, so there is no test year.
-- **DE** has had a volume target since its volumes were filled from the API (§3.1), so it now has 15 targets like the other 15-min countries.
+- **DE** has had a volume target since its volumes were filled from the API (§3.1), so it now has 15 targets like the other 15-min countries (ES and NL have 10).
 - **ES and NL have no volume target** (`UNUSABLE_VOLUME`): their volumes on ENTSO-E are not the system imbalance (§9.4). They have the long and the short price only, and the volume is not an input either.
 - **NL was added on 2026-12-24** (15 min, dual-priced, Core region, on PICASSO since 17 October 2024). Its sample starts on 17 February 2020, when ENTSO-E began to publish the settlement prices, with a gap from 21 May to 11 July 2020 (§9.5).
 - **CZ, SI and EE were added on 2026-11-18** (data: §2 and §3; corrections: §4 steps 1 and 3).
@@ -60,15 +61,15 @@ Run everything from the repository root with the project venv.
    python scripts/fill_entsoe_gaps.py refresh --country BA --category load --year 2025
    python scripts/fill_entsoe_gaps.py download --countries CZ,SI,EE
    ```
-3. `scripts/era5_download.py` (needs `CDSAPI_URL` and `CDSAPI_KEY` in `.env`) downloads ERA5 and writes `data/raw/weather/` (§3). Without arguments it handles every country whose CSVs are missing; `era5_download.py germany,france` rebuilds the named countries. It fetches one grid point at a time from the ERA5 point-timeseries dataset; `--grid` uses the gridded per-region requests instead (§3).
-4. `scripts/baltic_download.py` downloads the Baltic Transparency Dashboard reports used for EE and LV (§3.2) to `data/raw/baltic/{report}/year=YYYY/data.parquet`. No key is needed; years already on disk are skipped, except the last two months.
+3. `scripts/era5_download.py` (needs `CDSAPI_URL` and `CDSAPI_KEY` in `.env`) downloads ERA5 and writes `data/raw/weather/` (§3). Without arguments it handles every country whose CSVs are missing; `era5_download.py germany,france` rebuilds the named countries, and `era5_download.py --append 2026-11-01` extends the existing files from that day to the latest hour available. It fetches one grid point at a time from the ERA5 point-timeseries dataset; `--grid` uses the gridded per-region requests instead (§3).
+4. `scripts/baltic_download.py` downloads the Baltic Transparency Dashboard reports used for EE and LV (§3.2) to `data/raw/baltic/{report}/year=YYYY/data.parquet`. No key is needed; what is already on disk is skipped, except the last two months, which may still be revised.
 5. `scripts/ems_download.py` downloads EMS's settlement data used for the RS imbalance price and volume (§3.3) to `data/raw/ems/year=YYYY/data.parquet`. No key is needed; days already on disk are skipped, and `ems_download.py 2026-11-01` re-downloads from that day on (EMS publishes final values from about D+8).
 6. `scripts/swissgrid_download.py` downloads Swissgrid's Energieübersicht used for the CH actual load (§3.3) to `data/raw/swissgrid/year=YYYY/data.parquet`. Years already on disk are skipped, and `swissgrid_download.py 2026` re-downloads a year.
 7. `scripts/apg_download.py` (AT), `scripts/netztransparenz_download.py` (DE) and `scripts/okte_download.py` (SK) download the settled imbalance prices and volumes (§3.3) to `data/raw/{apg,netztransparenz,okte}/year=YYYY/data.parquet`. No keys are needed; a date, year or month as argument re-downloads from there on. `scripts/elia_download.py` does the same for the BE generation per type (`data/raw/elia`, 2020 to the end of the test year, half a minute).
 8. `scripts/borzen_import.py FOLDER` reads the SI volumes (§3.3) from files saved from Borzen's page into `data/raw/borzen/`. **By hand:** since 2026-12-24 Borzen's data service refuses scripted requests, so each new month has to be saved in the browser (the docstring says which data).
 9. `scripts/official_prices_download.py` downloads the settlement prices of Swissgrid (CH) and Transelectrica (RO) (§3.3) to `data/raw/official_prices/{CH,RO}.parquet`. It needs `pdftotext` (poppler-utils). The published files are kept next to them.
 
-Package versions are pinned in `requirements.txt` (Python 3.14.6). Superseded scripts and notebooks are in `legacy/` (gitignored, local only); outputs of runs before 2026-11-17 are in `archive/2026-11-17/`.
+Package versions are pinned in `requirements.txt` (final run: Python 3.14.10). `uv.lock` has newer versions, with which the unit tests pass too; the models were not trained with them. `AFRR_CONFIG` selects another settings file, for example `configs/experiments/baseline.yaml` (the network alone); what such a file leaves out comes from `configs/default.yaml`. Superseded scripts are in `legacy/`, the outputs of earlier runs in `archive/` (both gitignored, local only).
 
 **Pipeline.** [run_pipeline.sh](run_pipeline.sh) runs these steps in order. Steps 1, 2 and 3 accept an optional country list, for example `DE,FR`.
 1. `scripts/preprocess_all.py` writes `data/processed/X_{CC}.parquet`, `data/processed/y_{CC}.parquet` and `data/processed/gaps_{CC}.csv`. `scripts/get_entsoe_info.py` then writes [entsoe_availability.md](entsoe_availability.md), the input series each country ends up with.
@@ -106,10 +107,10 @@ For DE, the ENTSO-E areas differ by category:
 - imbalance volume is the sum over the four control areas (50Hertz, Amprion, TenneT, TransnetBW);
 - balancing-energy prices are the mean over the control areas that publish them (Amprion publishes none).
 
-**ERA5 weather.** The files are `data/raw/weather/{country}_hourly_*.csv`. Each one is an hourly mean and standard deviation over a lat/lon box around the country, for 2 m temperature, solar radiation (ssrd), and wind speed at 10 m and 100 m. That gives 8 variables.
+**ERA5 weather.** The files are `data/raw/weather/{country}_hourly_*.csv`. Each one is an hourly mean and standard deviation over a lat/lon box around the country, for 2 m temperature, solar radiation (ssrd), and wind speed at 10 m and 100 m. That gives 8 variables. The file names end in `2019_2025`, but the files have been extended since (to December 2026).
 - The boxes are in `REGIONS` in `era5_download.py`. Neighbouring countries share a download region (DE/FR/BE/CH, central Europe, RO/GR, Iberia, the north, UA). There is one CDS request per region and 4 months, over a box covering the whole region, and each country is cropped from it locally.
 - The CDS limits each request to 121,000 fields (variables × days × hours) and also limits how many requests can wait in its queue (each took 2.5–4.5 h in the queue).
-- DE and FR were downloaded with this script. The other countries were downloaded earlier, one request per country and month, by `legacy/era5_eu.ipynb`. The script reproduces those CSVs to float32 precision (checked on the BE and CH boxes, which lie inside the DE/FR region: the largest difference is 0.0003 °C). So `data/raw/weather/` can be rebuilt with the script alone.
+- DE and FR were downloaded with this script. The other countries were downloaded earlier, one request per country and month, by the notebook `legacy/notebooks/era5_eu.ipynb` (removed on 2026-11-09, still in the git history). The script reproduces those CSVs to float32 precision (checked on the BE and CH boxes, which lie inside the DE/FR region: the largest difference is 0.0003 °C). So `data/raw/weather/` can be rebuilt with the script alone.
 - **NL** (box 50.7–53.6° N, 3.3–7.3° E) lies inside the DE/FR region and was cropped from the grids on disk.
 - **CZ, SI and EE** were downloaded point by point, now the default. The gridded dataset's queue had grown to about 10 h per request, so the script fetched every 0.25° grid point inside the box (CZ 297, SI 78, EE 171) from the ERA5 point-timeseries dataset (`reanalysis-era5-single-levels-timeseries`, about 35 s per point for 2019–2026). It then takes the same box mean and std. The point values equal the gridded ones (largest difference 0.0003 K for temperature, 0 for ssrd, 2·10⁻⁵ m/s for wind; checked on the AT box, whose 341 points match the gridded crop).
 
@@ -178,7 +179,7 @@ Rerunning `fill` for CZ, SI and EE (2026-11-18) found nothing new. Their remaini
 **Refresh for the final run (2026-12-25).** Every category that the models use was downloaded again for 1 January to 31 October 2026 in all countries and compared with the stored files; the changed values were taken over (originals: `data.parquet.bak-20261225`; downloads, scripts and one report per category: `data/interim/entsoe_fresh_20261225/`, `data/interim/refresh_20261225_scripts/`).
 - **Targets:** the HR volume of September and the RO volume of October had been settled since 16 December (HR: mean change 5.7 of 12.5 MWh, r 0.85; RO: 31% smaller, r 0.96), PT, GR, FR and HU changed little, day-ahead prices not at all.
 - **Inputs:** LV generation of 2026 and the HU net position of January to April are now published per quarter-hour (hourly means unchanged). Small revisions: DE load (July–September, 2.8%), AT and CH solar (August–September), EE solar (July–August), SI generation (August–October), border flows of AT, CH, DE, ES, FR and PT in single months.
-- **GR generation and generation forecast of 2026** were missing on disk only because the monthly extension updates files that exist and never creates one for a new year. They are on ENTSO-E and are complete now, so GR has its seven generation series and the generation forecast.
+- **GR generation and generation forecast of 2026** were missing on disk only because the monthly extension updates files that exist and never creates one for a new year. They are on ENTSO-E and are complete now, so GR has its generation series and the generation forecast (six of the seven series are used; oil is constant and dropped).
 - **Balancing-energy prices** (`balancing_check.py`, 12 countries) were identical in 9 countries. In GR, FR and PL 29 values had changed and 29 were withdrawn (up to 33 per country), nearly all in September and October; they were taken over before any model used these countries (originals: `data/interim/balancing_before_20261225/`). CZ publishes two mFRR upward series, the second almost always zero; the first is used, as before.
 - **Still provisional:** the HR volume of October 2026. SK is on OKTE's monthly settlement for October and for 8 quarter-hours of September; in August the monthly and the final values were identical.
 
@@ -273,16 +274,16 @@ The scripts and their outputs are in `experiments/data_check/` (not versioned).
 - `es_volume_monthly.csv`: the ES volume against REE's monthly balancing energy (apidatos.ree.es, `data/raw/ree/balancing_energy_monthly.csv`).
 - `volume_vs_control_error.csv` (from `volume_vs_control_error.py`): every published volume against the control error that remains after balancing (FRCE), of which ENTSO-E's LFC annual report 2025 gives monthly statistics per control block for 2024 and 2025 (`data/raw/lfc_report/`). The NL volume is this control error; in the other countries the standard deviation of the volume is 1.7 to 33 times as large. FI cannot be compared (the report gives the Nordic control error in mHz).
 
-**What is known at the forecast time** (`experiments/availability/`, LightGBM on nine countries and on all countries, compared with the run of 2026-12-06; NL added on 2026-12-24):
-- The intraday wind and solar forecasts for the hours before 08:00 Brussels time are close to the actuals on ENTSO-E, so they hold information from after the forecast (§4 step 13). Without it the MAE per group changes by −0.5% to +1.4%.
-- With every actual value one hour late, LightGBM's MAE rises by 15% in the median group and that of the naive forecast by 29%.
+**What is known at the forecast time** (`experiments/availability/`, LightGBM):
+- The intraday wind and solar forecasts for the hours before 08:00 Brussels time are close to the actuals on ENTSO-E, so they hold information from after the forecast. The pipeline no longer uses them for these hours (§4 step 13). In the run of 2026-12-06, which still did, leaving them out changed the MAE per group by −0.5% to +1.4% (nine countries).
+- With every actual value one hour late, LightGBM's MAE rises by 15% in the median group of the final run and that of the naive forecast by 30%. The median skill of LightGBM therefore grows from 0.089 to 0.199, and it beats the naive forecast in 42 groups instead of 40. The attribution moves from the last price to the day-ahead price (`experiments/availability/FINDINGS.md`).
 
 ## 4. Preprocessing (`scripts/preprocess_all.py`, `process_country`)
 
 The steps run in this order:
 
 1. **Load ENTSO-E.**
-   - Years before `CUTOFF_YEARS` are skipped for 15-min countries, so only the 15-min settlement era is used: ES from 2022, RO 2021, FI 2023, HR 2024, PL 2024, SI 2021, CZ 2024.
+   - Years before `CUTOFF_YEARS` are skipped for 15-min countries, so only the years with quarter-hourly targets on ENTSO-E are read: ES from 2022, RO 2021, FI 2023, HR 2024, PL 2024, SI 2021, CZ 2024. Hourly months at the start of such a year (ES until May 2022, RO January 2021, FI until May 2023) fall out in step 14. The prices of ES and FI were still set per hour for some time after that (§9.4).
    - Prices are converted to EUR.
    - **Publication errors are removed:**
      - balancing-energy prices beyond ±15,000 €/MWh (`BALANCING_PRICE_LIMIT`, the harmonised PICASSO/MARI limit) are blanked. This removes the SK aFRR Up prices of −529,189 and −146,147 €/MWh on 2025-09-21;
@@ -317,7 +318,7 @@ The steps run in this order:
 9. **Hourly actuals are delayed to the end of their hour** (15-min countries only, `delay_hourly_actuals`). An hourly value labelled hh:00 covers hh:00–hh+1:00. Used from the hh:00 row, it would carry up to 45 minutes of the future, overlapping the t+15 to t+45 targets.
    - It applies to **actual** columns only: generation, load, border flows, balancing prices. Known-in-advance columns (forecasts, day-ahead price, net position) and weather are not delayed. ERA5 temperature and wind are instantaneous, and ssrd accumulates over the preceding hour.
    - A series is hourly on a given UTC day if it reports only on the full hour that day. Its value then appears from the hh:45 row (the hour's last quarter, consistent with the convention in §5) and is carried over hh+1:00–hh+1:30. Days with 15-min values are left as they are, so series that switch resolution (e.g. AT–CZ flows from 2024-07) are handled per day.
-   - Number of actual columns with hourly values on at least some days (counted before the column filters): AT 6, BE 17, CH 11, CZ 3, DE 7, ES 27, FI 28, GR 12, HR 2, HU 12, PL 3, RO 19, SI 23, SK 20. Which series they are is listed in §10.
+   - Number of actual columns with hourly values on at least some days (counted before the column filters): AT 6, BE 14, CH 10, CZ 3, DE 7, ES 27, FI 28, GR 12, HR 2, HU 12, NL 5, PL 3, RO 19, SI 23, SK 20. Which series they are is listed in §10.
 10. **Blank means zero.** ENTSO-E leaves a value blank when nothing happened: a production type that produced nothing, or a balancing product that was not activated. In `generation` and `activated_balancing_energy_prices`, a blank is set to 0 when at least one other column of the same category reports at that timestamp **and the blank lasts at most 7 days** (`blanks_to_zero`, `MAX_ZERO_RUN`). In a longer blank the series was not published, and it stays missing. The limit was added on 2026-12-24; before, including the run of 2026-12-06, series that had ended were continued with zeros (§9.9). Step 9 runs first, so an hourly series in a category whose other columns are 15-min (e.g. AT biomass generation, AT and SK mFRR prices) is carried through its hour rather than set to 0 at :15, :30 and :45.
 11. **Bounded forward fill.** Features are forward-filled for at most one hour: 3 steps at 15-min resolution, 1 step at hourly (`FFILL_LIMIT`).
 12. **Column filters**, checked separately on the train part (before 2025) and the dev part (2025), and only on rows that have targets. A column is dropped if either part has:
@@ -370,7 +371,7 @@ The value of each target at t is a feature (`…_t+0min` or `…_t+0h`). For bal
 - Other lagged columns have the spaces removed and a suffix: `generation-Solar-ActualAggregated_t-15min`.
 - The values at t of the other features keep their original names: `generation - Solar - Actual Aggregated`.
 
-**Data per country** (rows after all steps; train before 2025, dev 2025, test 2026):
+**Data per country** (rows after all steps; train before 2025, dev 2025, test 2026; "Columns" counts the inputs of `X_{CC}.parquet` with all lags and leads, and `timestamp`):
 
 | Country | Columns | Train rows | Train from | Dev rows (2025) | Test rows (2026) | Test to |
 |---|---|---|---|---|---|---|
@@ -399,7 +400,7 @@ These are the samples of the final run (preprocessed on 2026-12-25). Step 14 rem
 
 ## 6. Models and training (`scripts/train_models.py`)
 
-- **Split.** By timestamp (§1): train before 2025-01-01 UTC, dev 2025, test from 2026-01-01. Every model is fitted on train only. Dev is used for early stopping and hyperparameters; test is only used for the final metrics.
+- **Split.** By timestamp (§1): train before 2025-01-01 UTC, dev 2025, test from 1 January to 31 October 2026. Every model is fitted on train only. Dev is used for early stopping and hyperparameters; test is only used for the final metrics.
 - **Scaling.** `StandardScaler` on X and y, fit on train only (LightGBM gets unscaled inputs but the same standardised targets).
 - **Models** (`models` in `configs/default.yaml`), all trained per country:
 
@@ -424,7 +425,7 @@ These are the samples of the final run (preprocessed on 2026-12-25). Step 14 rem
   - The background is 500 random training rows. **1,000 random test (2026) rows** are explained; a country without test data would fall back to dev (2025). The split used is in `shap_info_{CC}.json`.
   - The rows are the same for every seed (random seed 42).
   - The additivity of the SHAP values (their sum plus the expected value equals the model output) is checked for every seed and the largest relative error is written to `shap_info_{CC}.json`.
-  - SHAP is computed for the network only. The LightGBM boosters are saved in `models/{CC}/lightgbm/` and can be explained with `shap.TreeExplainer` if LightGBM is kept.
+  - This script explains the network only. LightGBM, iTransformer, DLinear and the average of the first two are explained by `experiments/model_zoo/shap_zoo.py`, on the same rows and with the same groups.
 - **Grouping over lags.** SHAP values are additive, so each feature's columns (value at t, lags and leads) are **summed into one group**: `imbalance_price_long_t-15min`, `_t-30min`, … all count as `imbalance_price_long`.
 - **Calendar pairs.** The sin and cos of a cyclic calendar feature are summed into one group in the same way (`qh_of_day`, `qh_of_hour`, `dayofweek`, `day_of_year`), since only together do they describe the position in the cycle. In the summary plots, a pair is coloured by that position (0 = start of the day, week or year, 1 = its end).
 - **Averaging over seeds.** The grouped values are averaged over the 5 seeds. Since SHAP is linear in the model output, this explains the seed ensemble.
@@ -468,7 +469,7 @@ These are deliberate choices. Together they make the results an **upper estimate
 - **Intraday forecasts** are used only from their publication time on (§4 step 13).
 - Effect of the two bad volumes on the headline of the old run: without the ES and RS volume the median MAE skill of the LightGBM + iTransformer average is 0.116 instead of 0.119, and it still beats naive in 95% of the groups.
 
-Fixed on 2026-12-16 (raw data extended to 2026-12-15; takes effect at the next preprocessing run):
+Fixed on 2026-12-16 (raw data extended to 2026-12-15; in use since the final run):
 - **HU aFRR prices missing from October 2026.** entsoe-py 0.8.1 reads only the first `<Period>` of each balancing-price TimeSeries. Since October 2026 MAVIR publishes one Period per block of quarter-hours with activation, so the stored 2026 file had no aFRR prices after September; the column filter then dropped HU's aFRR price features as missing in test, so the results of 2026-12-06 have none. `scripts/entsoe_balancing.py` parses every Period and `fill_entsoe_gaps.py` uses it; the 2026 balancing prices of every country were re-parsed with it. From October HU publishes a price only in quarter-hours with activation in that direction (blank-means-zero applies). Check: HU aFRR Up vs HU imbalance price Oct–Dec 2026, r = 0.96.
 - **Earlier years checked.** Two days per year 2019–2025 for every country, parsed both ways from the raw API XML. The stored aFRR prices hold every quarter-hour the corrected parse finds (they were downloaded before the parser problem mattered). The exception is GR, where the stored files have only mFRR although the API has aFRR from late 2023 to early 2025; GR has no aFRR in 2025–26, so the column would be dropped anyway.
 
@@ -510,7 +511,7 @@ Fixed before that:
 - **Calendar features** were in UTC, as raw integers, without a quarter-of-the-hour feature, and the holiday flag used the UTC date. All of this is fixed (§5).
 - **Day-ahead price and net position** now get future values.
 - **Hourly volume** was averaged instead of summed over the hour (§4 step 4).
-- **Test split.** The test set was the last 20% of each country's rows, so test periods differed between countries. It is now calendar year 2025 for all of them.
+- **Test split.** The test set was the last 20% of each country's rows, so test periods differed between countries. It then became calendar year 2025 for all of them, and 2026 when 2025 became the dev year (§1).
 - **December 31** was missing for every year; it is now filled (§3.1).
 - **SK aFRR price spike and the ES volume error** are removed (§4 step 1, §9.5).
 - **Hourly actuals in 15-min countries leaked up to 45 minutes of the future.** An hourly value labelled hh:00 was forward-filled from the hh:00 row, so at t = hh:00 the model saw an average over the periods it was forecasting. Such values are now used only from hh:45 (§4 step 9).
@@ -520,15 +521,15 @@ Fixed before that:
 
 ### 9.2 Duplicate and near-duplicate features
 
-These pairs correlate at |r| > 0.99, so SHAP splits the credit for one piece of information between two columns:
-- **Long and short price under single pricing** (identical in the test year in 15 countries: all but ES, FR, NL, PT and RO). LightGBM spreads the credit over both copies, because each tree sees a random half of the inputs. In BE they get 16.9% each, against 27.3% for the day-ahead price. The model comparison (`load_mean_abs` in `experiments/model_zoo/shap_zoo.py`, since 2026-12-24) adds the attributions of the two; the files in `figures/`, the viewer and the table in §11.4 still show them separately.
-- **Intraday and day-ahead wind/solar forecasts** (r 0.994–1.0):
-  - Solar: BE, ES, FI, GR, HR, HU, RO, SK (identical in SK).
-  - Wind Onshore: GR, HR, RO.
-- **Up and Down balancing prices are identical:** ES RR and PT RR, RS aFRR, and FR FCR (r 0.9999).
-- **FR FCR price ≈ day-ahead price** (r 0.998).
-- **Actual load ≈ load forecast** in ES (0.991) and FR (0.994).
-- **DE actual solar and wind ≈ their forecasts** (0.994–0.996).
+These pairs correlate at |r| > 0.99 in the data of the final run (values at t, all samples), so SHAP splits the credit for one piece of information between two columns:
+- **Long and short price.** They are identical in the test year in 15 countries: all but ES, FR, NL, PT and RO (in HU in all but one quarter-hour, §9.5). Over all years r is also 0.997 in FR. LightGBM spreads the credit over both copies, because each tree sees a random half of the inputs: for the BE price they get 19% and 15%, against 27% for the day-ahead price. The model comparison (`load_mean_abs` in `experiments/model_zoo/shap_zoo.py`, since 2026-12-24) adds the attributions of the two; the files in `figures/`, the viewer and the table in §11.4 still show them separately.
+- **Intraday and day-ahead wind and solar forecasts:**
+  - solar (r 0.995–1.0): BE, CZ, DE, ES, FI, GR, HR, HU, NL, PL, PT, RO and SK (identical in SK);
+  - onshore wind (r 0.991–0.999): BE, DE, ES, FI, GR, HR, LV, NL, PL, PT and RO;
+  - offshore wind: NL (r 0.999).
+- **Actual solar generation and its forecasts** (r 0.991–0.997): CZ, DE and HR.
+- **Actual load and its forecast:** CZ (r 0.996), ES (0.990) and FR (0.994).
+- **FR FCR prices:** up and down (r 0.9999), and both with the day-ahead price (0.998).
 - **PT `import - ES` = `import - sum`**, since PT has only one border.
 
 **Hourly series on the 15-min grid.** Their lags at t−15, t−30 and t−45 repeat the same value, so the lag columns are partly copies of each other. §10 lists these series per country. Summing SHAP over lags (§7) removes most of the credit splitting this causes.
@@ -562,7 +563,8 @@ These pairs correlate at |r| > 0.99, so SHAP splits the credit for one piece of 
 - **SI is MWh, not MW.** The jump at the switch to 15-min settlement in January 2021 (×2.5) is a change of definition; from then on ENTSO-E's values are the size of Borzen's energies.
 - The sign is positive = system long (surplus) everywhere after the AT and HU corrections (§4 step 1). The data alone (the volume–price relation, which matched APG's own sign in every AT month) confirms it for BE, CH, CZ, DE, FI, FR, GR, HR, LV, PL, PT, RO, SI and SK, and for EE with the Baltic dashboard volume (§3.2; volume–price corr negative in every month 2019–2026). The ES and RS series on ENTSO-E hardly show this relation (see above); RS does with EMS's energies.
 - The hourly countries' values are the sum over the hour (§4 step 4).
-- **Hourly countries in 15-min settlement.** FR, LV and RS settle every 15 min from 2025-01, EE and PT from 2025-04 (§1; checked on the raw prices, which change within the hour from then on). Their targets since then are hourly means (prices) or sums (volumes) of quarter-hour values, while training used native hourly (FR: 30-min) settlement. The price target is therefore smoother in the dev and test years than in training. The paper keeps the hourly aggregate and states it as the target definition; modelling them at 15 min becomes possible once enough 15-min history exists.
+- **Hourly prices on the 15-min grid.** ES and FI publish quarter-hours from May 2022 and May 2023, but the price was still set per hour (found on 2026-12-26). In ES the four quarter-hours of an hour have the same price in every hour until 30 November 2024. Since 1 December 2024, when the 15-minute settlement period came into force, this is so in 0.2% of the hours. In FI the settlement period was 15 min already, but the price changes within the hour only since 19 March 2025. The values themselves are right (FI equals eSett). So the 15-min models of ES and FI learned from hourly prices: within an hour, the price at t is the exact answer for the quarter-hours that follow, which is no longer true in the test year. This may be one reason why a refit on the data up to 2025 helps the FI price more than most: the MAE of the average falls by 4.1% with one refit and by 4.9% with quarterly ones (ES long price: 2.3% and 4.4%; median of all groups: 1.6% and 2.2%, §11.5). In the other 15-min countries, equal prices within an hour come from the price rules (39% of the training hours in CH and HR, 34% in SK, at most 18% elsewhere).
+- **Hourly countries with 15-min prices.** FR, LV and RS have them from 2025-01, EE and PT from 2025-04 (§1; checked on the raw prices, which change within the hour from then on). Their targets since then are hourly means (prices) or sums (volumes) of quarter-hour values, while training used native hourly (FR: 30-min) settlement. The price target is therefore smoother in the dev and test years than in training. The paper keeps the hourly aggregate and states it as the target definition; modelling them at 15 min becomes possible once enough 15-min history exists.
 
 ### 9.5 Removed publication errors
 
@@ -574,7 +576,7 @@ They are removed in the loader and documented in the constants `BALANCING_PRICE_
 - **NL generation and load, single quarter-hours:** 11 values of "Other" generation between 8 April and 27 August 2023 are about 17 GW too high (18–28 GW; the load is 10–13 GW), one value each of the waste and solar plants' own consumption is 3,658 and 200 MW between zeros, and 4 load values are 1.8–4.1 GW away from both neighbours. In the repeated hour of the autumn clock change of 2020, 2024 and 2026, part of the plants is missing. Blanked; the forward fill puts the value before in their place.
 - **CZ imbalance volume and prices, 4 Jul 2025 10:00–22:00 UTC:** all exactly 0 on ENTSO-E (API too), between quarter-hours priced at 3,000–12,000 €/MWh. Blanked.
 - **LV imbalance volume, local day 31 Dec 2024:** all 0 on ENTSO-E (API too), while the Baltic dashboard has real values; the volume now comes from the dashboard (§3.2).
-
+- **HU imbalance prices, two quarter-hours (kept):** HU has had one price since May 2021, but ENTSO-E holds long 0 and short 421 €/MWh on 25 Jan 2023 07:00 UTC, and long −134 and short +134 on 27 Jan 2026 00:30 UTC. Which value is right is not known, because MAVIR's settlement data are not freely accessible.
 - **SK aFRR Up price** of −529,189 and −146,147 €/MWh on 2025-09-21 at 21:30 and 21:45 UTC:
   - far outside the PICASSO price limits of ±15,000 €/MWh;
   - the wrong sign for an upward price;
@@ -698,8 +700,8 @@ In these three cases the two models that the paper explains are hardly affected.
 So part of the weak results of ridge and the MLP in BE, CH and LV (§11.1, §11.2) comes from the data. LightGBM does not react, because a tree cannot follow an input beyond its training range.
 
 **Inputs of the final run against the run of 2026-12-06** (series, lags not counted):
-- **Gone:** AT, CZ and PT aFRR prices, CH and PT RR prices, FI FCR Up price, PL mFRR Up price; CH run-of-river, FR waste, NL and RS biomass, RS other, LV solar, DE coal-derived gas, ES pumped storage, HU hard coal and geothermal, FR hard coal and offshore wind, PT offshore wind; BE gas, biomass, oil and other become one series.
-- **New:** GR seven generation series (without the total) and the generation forecast, HU aFRR prices, LV balancing-energy prices, RS wind forecasts (day-ahead and intraday).
+- **Gone:** AT, CZ and PT aFRR prices, CH and PT RR prices, FI FCR Up price, PL mFRR Up price; CH run-of-river, FR waste, NL and RS biomass, RS other, LV solar, DE coal-derived gas, ES pumped storage, HU hard coal and geothermal, FR hard coal and offshore wind, PT offshore wind, the own consumption of the BE offshore wind farms; BE gas, biomass, oil and other become one series.
+- **New:** GR six generation series and the generation forecast, HU aFRR prices, LV balancing-energy prices, RS wind forecasts (day-ahead and intraday).
 - **Targets:** ES is without its volume.
 - **Rows:** RS has 28% fewer training rows (later start), HU 11% fewer (before its solar generation was published) and FR 5% fewer in 2025; SK has 5% more training rows and 11% more in 2025, PT 15% more in 2025.
 
@@ -707,27 +709,33 @@ So part of the weak results of ridge and the MLP in BE, CH and LV (§11.1, §11.
 
 ## 10. Hourly-resolution features in 15-min countries (summary)
 
-A series is counted as hourly if at least 90% of its quarter-hour values (:15, :30, :45) repeat the previous value. This check also flags series that are mostly constant, such as rarely activated mFRR prices.
+Counted on the processed data of the final run. A series is hourly in a month if at least 90% of its steps inside the hour repeat the previous value; months in which it hardly changes at all are not counted. The check also flags series that change rarely although they are published every quarter-hour, such as mFRR prices, biomass and oil.
 
-The **actual** series below (generation, load, flows, balancing prices) are delayed to the end of their hour on their hourly days (§4 step 9). The known-in-advance series and weather are not.
+The **actual** series below (generation, load, flows, balancing prices) are delayed to the end of their hour on the days on which only the full hour is published (§4 step 9). The known-in-advance series and weather are not.
 
-The following hold for almost all 15-min countries:
+The following hold for all 15-min countries:
 - the 8 weather variables are hourly throughout;
-- `prices - value` and `net_position - value` switch to 15 min in 2025-10.
+- the day-ahead price and the net position are hourly until September 2025. The exceptions are the CH price (hourly throughout) and the HU net position (until December 2025).
 
-Per country:
-- **AT:** border flows CH, HU, IT_NORD and SI are hourly; CZ is 15-min from 2024-07 and DE_LU from 2021-08. Biomass generation and mFRR prices are hourly.
-- **BE:** all generation, the generation forecast, all wind/solar forecasts, and imports from NL and GB are hourly. FR imports are 15-min from 2023-04.
-- **CH:** all generation, load, the load forecast, the day-ahead price (still hourly in 2025-12), the AT, FR and IT_NORD flows, and RR prices are hourly. aFRR prices are 15-min from 2022-06.
-- **DE:** almost everything is 15-min; Coal-derived gas only from 2023-01.
-- **ES:** aFRR prices, Hard-coal generation and PT flows are hourly.
-- **FI:** Hard coal, Oil, Other renewable and Waste generation, and EE flows are hourly. NO_4 flows are 15-min from 2025-07 and SE_1/SE_3 from 2025-10.
-- **GR:** most generation, all border flows, and the solar forecasts are hourly. Load is 15-min from 2025-11.
-- **HR:** mFRR prices, several generation types, BA and RS flows, and solar forecasts are hourly. aFRR prices are 15-min from 2025-10.
-- **HU:** HR, RO, RS, SK and UA flows, Oil and Geothermal generation, and net position are hourly. Solar is 15-min from 2024-02.
-- **NL:** only border flows are hourly: BE until 29 June 2026, DE_LU until 2021-08, GB until 2022, NO_2 until 2024-04 and DK_1 until 2025-04.
-- **RO:** BG, RS and UA flows are hourly. aFRR prices are 15-min from 2024-07.
-- **SK:** all generation, load, the generation forecast, solar forecasts, HU and UA flows, and mFRR prices are hourly. CZ and PL flows and the load forecast are 15-min from 2024-07, and aFRR prices from 2025-03.
+Per country, besides these (a month is the last hourly one; "partly" means some of the months, without one date of change):
+
+| Country | Hourly throughout | Hourly until | Partly |
+|---|---|---|---|
+| AT | flows CH, IT_NORD | DE_LU flow Jul 2021, CZ flow Jun 2024, generation forecast Oct 2025 | biomass (most months), flows HU and SI |
+| BE | all generation, the generation forecast, all wind and solar forecasts | FR flow Mar 2023, NL flow Jun 2026 | GB flow |
+| CH | all generation, the generation forecast, flows AT, FR and IT_NORD | DE_LU flow Jul 2021, aFRR prices May 2022 | – |
+| CZ | – | mFRR Up price Jun 2026 | AT flow (most months), SK flow, coal-derived gas, oil |
+| DE | – | CZ flow Jun 2024, generation forecast Dec 2024, FR flow Mar 2025, SE_4 flow Sep 2025 | PL flow |
+| ES | – | generation forecasts Sep 2025 | PT flow (most months), FR flow, hard coal, oil |
+| FI | – | aFRR prices May 2024, NO_4 flow Jun 2024, FCR and mFRR prices Feb 2025, SE_1 and SE_3 flows Sep 2025 | EE flow (most months), oil, other renewable |
+| GR | all flows | the forecasts of generation, wind and solar Sep 2025, load and its forecast Oct 2025, all generation Apr 2026 | – |
+| HR | mFRR Down price, flows BA and RS | wind and solar forecasts Mar 2024, biomass Feb 2026, other renewable Aug 2026 | mFRR Up price, waste and the consumption forecast (most months), aFRR prices (2024), pumped storage |
+| HU | flows RS and UA, oil | AT flow Nov 2020, SK flow Dec 2025 | HR flow (most months), RO flow |
+| NL | – | DE_LU flow Jul 2021, generation forecast Dec 2021, NO_2 flow Mar 2024, DK_1 flow Mar 2025, BE flow 29 Jun 2026 | GB flow (until Apr 2023) |
+| PL | – | – | flows CZ, LT, SE_4, SK and UA |
+| RO | flows BG, RS and UA | aFRR prices Jun 2024 | hard coal |
+| SI | brown coal | HR flow Nov 2023, all other generation, the generation forecast, load and its forecast Apr 2026 | IT_NORD flow (most months) |
+| SK | brown coal, load, the generation forecast, UA flow, mFRR Down price | aFRR prices Jan 2021, PL flow Mar 2024, CZ flow and load forecast Jun 2024, all other generation and the solar forecasts Apr 2026 | mFRR Up price and HU flow (most months) |
 
 ## 11. Current results
 
@@ -753,7 +761,7 @@ MAE skill = 1 − MAE / MAE of the naive forecast, with the MAE averaged over ho
   - The NN ensemble is best in 6: EE and LV (price and volume), CH long price, PT volume.
 - **The corrected inputs help ridge and the network, not LightGBM.** Median test skill, run of 2026-12-06 → final run: ridge 0.070 → 0.082, one network 0.021 → 0.052, the ensemble 0.053 → 0.077, LightGBM 0.091 → 0.089. The largest changes are where §9.9 found faulty inputs: the CH long price (ridge −0.37 → −0.07, ensemble −0.39 → +0.05), the LV long price (ensemble −0.21 → +0.09) and the BE long price (ridge −0.07 → +0.04).
 - **The network is the weakest learned model.** One network beats naive in only 60% of the test groups. Averaging 100 seeds brings it close to ridge.
-- **Every model gains on naive as the horizon grows.** Median price skill in the 15-min countries at t+15 min: LightGBM −0.01, ridge −0.08, the ensemble −0.16, one network −0.22. At t+75 min: 0.21, 0.17, 0.15 and 0.12. The network does not reproduce the persistence that dominates the first horizon. Modelling the change from the value at t, instead of the level, would likely help all models.
+- **Every model gains on naive as the horizon grows.** Median price skill in the 15-min countries at t+15 min: LightGBM −0.01, ridge −0.08, the ensemble −0.15, one network −0.22. At t+75 min: 0.21, 0.17, 0.15 and 0.12. The network does not reproduce the persistence that dominates the first horizon. Modelling the change from the value at t, instead of the level, would likely help all models.
 
 ### 11.2 Per country (test 2026; the CH short price on dev)
 

@@ -1,6 +1,6 @@
 #!/bin/bash
-# Full pipeline from raw data to plots, run from the repository root. Data downloads
-# (get_fx_rates.py, fill_entsoe_gaps.py, era5_download.py) are separate one-off steps, see PIPELINE.md.
+# Full pipeline from raw data to plots, run from the repository root. Getting the data is a separate
+# step (scripts/download_data.py), see README.md.
 set -e
 export PYTHONUNBUFFERED=1
 cd "$(dirname "$0")"
