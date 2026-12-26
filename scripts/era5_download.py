@@ -14,6 +14,7 @@ Needs CDSAPI_URL and CDSAPI_KEY in .env.
     python scripts/era5_download.py                    # every country whose CSVs are missing from data/raw/weather/
     python scripts/era5_download.py germany,france     # these countries (re-download only what is not in data/interim/era5_raw/)
     python scripts/era5_download.py --grid germany     # gridded requests per region instead of grid points
+    python scripts/era5_download.py --append 2026-11-01 [austria,...]  # extend existing CSVs from that day to the latest ERA5T hour
 """
 
 import functools
@@ -39,6 +40,8 @@ REGIONS = {
         "france": [51.1, -4.8, 42.3, 8.2],
         "belgium": [51.5, 2.5, 49.4, 6.5],
         "switzerland": [47.9, 5.9, 45.8, 10.5],
+        # Added 2026-12-24; lies inside the region, so it is cropped from the files already downloaded
+        "netherlands": [53.6, 3.3, 50.7, 7.3],
     },
     "central": {
         "austria": [49.0, 9.5, 46.3, 17.2],
@@ -377,6 +380,99 @@ def process_points(countries):
         print(f"wrote {country} from {len(frames)} grid points", flush=True)
 
 
+# Append mode (--append YYYY-MM-DD, added 2026-12-16): extends the existing CSVs instead of rebuilding them. One
+# gridded request over the union of the countries' boxes, from the given day to yesterday (CDS returns only the hours
+# already published, ERA5T is about 5 days behind real time; 6 variables x 2 months x 31 days x 24 h is far below the
+# 121k-field limit). The grid is the global 0.25 degree grid whatever the request area, so each country's crop is the
+# same as in process(). Rows from the given day on are replaced, earlier rows are kept; the overlap with the old CSV
+# is printed (ERA5T values may still be revised slightly when the final ERA5 replaces them).
+def download_append(countries, start):
+    boxes = [COUNTRIES[c] for c in countries]
+    area = [
+        max(b[0] for b in boxes),
+        min(b[1] for b in boxes),
+        min(b[2] for b in boxes),
+        max(b[3] for b in boxes),
+    ]
+    end = pd.Timestamp.now(tz="UTC").normalize().tz_localize(None)  # exclusive, UTC
+    days = pd.date_range(start, end - pd.Timedelta(days=1), freq="D")
+    target = RAW / f"append_{pd.Timestamp(start):%Y%m%d}_{end:%Y%m%d}"
+    if target.is_dir() and any(target.glob("*.nc")):
+        return target
+    target.mkdir(parents=True, exist_ok=True)
+    tmp = target / "download.part"
+    request = {
+        "product_type": ["reanalysis"],
+        "variable": VARIABLES,
+        "year": sorted({f"{d.year}" for d in days}),
+        "month": sorted({f"{d.month:02d}" for d in days}),
+        "day": [f"{d:02d}" for d in range(1, 32)],
+        "time": [f"{h:02d}:00" for h in range(24)],
+        "area": area,
+        "data_format": "netcdf",
+        "download_format": "unarchived",
+    }
+    print(
+        f"append request {request['year']} {request['month']} area {area}", flush=True
+    )
+    earlier = earlier_jobs().get(_key(request))
+    if not (earlier and fetch_job(earlier, tmp)):
+        for _ in range(200):
+            try:
+                cdsapi.Client(quiet=True).retrieve(
+                    "reanalysis-era5-single-levels", request, str(tmp)
+                )
+                break
+            except Exception as e:  # CDS rejects jobs when too many are queued
+                if "queued requests" not in str(e):
+                    raise
+                time.sleep(120)
+    if zipfile.is_zipfile(tmp):
+        with zipfile.ZipFile(tmp) as z:
+            z.extractall(target)
+        tmp.unlink()
+    else:
+        tmp.rename(target / "era5_append.nc")
+    print(f"downloaded {target}", flush=True)
+    return target
+
+
+def process_append(countries, target, start):
+    ds = xr.merge(
+        [xr.open_dataset(f) for f in sorted(target.glob("*.nc"))], compat="override"
+    )
+    ds = ds.drop_vars([v for v in ("number", "expver") if v in ds.variables])
+    if "valid_time" in ds.dims:
+        ds = ds.rename({"valid_time": "time"})
+    start = pd.Timestamp(start)
+    for country in countries:
+        for k, (mean, std) in country_stats(ds, COUNTRIES[country]).items():
+            for (name, column), s in zip(FILES[k], (mean, std)):
+                s = s.dropna().sort_index()
+                s = s[s.index >= start]
+                path = OUT / f"{country}_{name}_2019_2025.csv"
+                old = pd.read_csv(path)
+                t_old = pd.to_datetime(old["datetime"])
+                both = (
+                    pd.Series(old[column].to_numpy(), index=t_old)
+                    .reindex(s.index)
+                    .dropna()
+                )
+                diff = (both - s.reindex(both.index)).abs()
+                new = pd.DataFrame(
+                    {
+                        "datetime": s.index.strftime("%Y-%m-%d %H:%M:%S"),
+                        column: s.values,
+                    }
+                )
+                pd.concat([old[t_old < start], new]).to_csv(path, index=False)
+                print(
+                    f"{country} {name}: old end {t_old.max()}, new end {s.index.max()}, "
+                    f"overlap {len(both)} h max |diff| {diff.max():.4g}",
+                    flush=True,
+                )
+
+
 if __name__ == "__main__":
     load_env()
     if not os.environ.get("CDSAPI_KEY"):
@@ -384,6 +480,16 @@ if __name__ == "__main__":
             "missing CDSAPI_KEY: add CDSAPI_URL and CDSAPI_KEY to .env (see README)"
         )
     args = sys.argv[1:]
+    if "--append" in args:  # era5_download.py --append 2026-11-01 [country,...]
+        i = args.index("--append")
+        start, rest = args[i + 1], args[:i] + args[i + 2 :]
+        countries = (
+            rest[0].split(",")
+            if rest
+            else [c for c in COUNTRIES if all(p.exists() for p in csv_paths(c))]
+        )
+        process_append(countries, download_append(countries, start), start)
+        sys.exit()
     # grid points are the default: ~35 s per point, while gridded requests waited up to ~10 h in the CDS queue
     points_mode = "--grid" not in args
     args = [a for a in args if a not in ("--points", "--grid")]

@@ -15,6 +15,13 @@ import pytest
 from scripts.preprocess_all import load_entsoe_data
 
 
+@pytest.fixture(autouse=True)
+def entsoe_only(monkeypatch):
+    """These tests use DE as an example country and check the ENTSO-E loader alone, so the TSOs' own settlement data
+    must not be merged in (tests/unit/test_publication_fixes.py covers them)."""
+    monkeypatch.setattr("scripts.preprocess_all.SETTLEMENT_SOURCES", {})
+
+
 @pytest.fixture(scope="module")
 def temp_entsoe_dir():
     """Create a temporary ENTSOE_DIR with test fixture files."""

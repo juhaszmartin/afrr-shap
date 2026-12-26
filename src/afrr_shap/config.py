@@ -35,6 +35,10 @@ def test_start(config):
     return datetime.fromisoformat(config["data"]["test_start"]).astimezone(UTC)
 
 
+def test_end(config):
+    return datetime.fromisoformat(config["data"]["test_end"]).astimezone(UTC)
+
+
 def shap_seeds(config):
     seeds = config["shap"]["seeds"]
     return range(seeds["start"], seeds["stop"])
@@ -43,6 +47,7 @@ def shap_seeds(config):
 DEFAULT_CONFIG = load_config()
 DEV_START = dev_start(DEFAULT_CONFIG)
 TEST_START = test_start(DEFAULT_CONFIG)
+TEST_END = test_end(DEFAULT_CONFIG)
 TIME_FEATURES = [
     "qh_of_day_sin",
     "qh_of_day_cos",

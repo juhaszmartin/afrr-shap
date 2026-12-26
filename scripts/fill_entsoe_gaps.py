@@ -18,6 +18,7 @@ import itertools
 import json
 import os
 import random
+import re
 import shutil
 import sys
 import time
@@ -25,11 +26,13 @@ import warnings
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import entsoe_balancing
+import entsoe_client
 import numpy as np
 import pandas as pd
 import polars as pl
-from entsoe import EntsoePandasClient
 from entsoe.exceptions import NoMatchingDataError
+from entsoe.mappings import NEIGHBOURS, lookup_area
 from preprocess_all import CUTOFF_YEARS, HOURLY_COUNTRIES
 
 from afrr_shap.env import load_env
@@ -42,9 +45,7 @@ load_env()
 @functools.cache
 def client():
     """ENTSO-E client, built on first use; needs ENTSOE_API_KEY in .env."""
-    return EntsoePandasClient(
-        api_key=os.environ["ENTSOE_API_KEY"], retry_count=5, retry_delay=10
-    )
+    return entsoe_client.PandasClient(**entsoe_client.options())
 
 
 START, END = pd.Timestamp("2019-01-01", tz="UTC"), pd.Timestamp("2026-01-01", tz="UTC")
@@ -77,24 +78,30 @@ def _de_volume(s, e):
     return pd.concat(parts, axis=1).sum(axis=1, min_count=1)
 
 
-def _de_balancing(s, e):
-    """German aFRR/mFRR prices are cleared Germany-wide; take the mean over the areas that publish."""
-    parts = []
-    for a in DE_AREAS:
+def _import(cc, s, e):
+    """Physical flows into cc from every neighbour, one column per border, and their sum.
+
+    entsoe-py's query_import drops a border that is zero in the whole requested window. For a request of one day that is
+    every border without imports on that day, whose zeros then look like missing values."""
+    area = lookup_area(cc)
+    flows = []
+    for neighbour in NEIGHBOURS[area.name]:
         try:
-            parts.append(
-                client().query_activated_balancing_energy_prices(a, start=s, end=e)
+            flow = client().query_crossborder_flows(
+                country_code_from=neighbour,
+                country_code_to=cc,
+                start=s,
+                end=e,
+                lookup_bzones=True,
             )
         except NoMatchingDataError:
-            pass
-    if not parts:
+            continue
+        flows.append(flow.rename(neighbour))
+    if not flows:
         raise NoMatchingDataError
-    df = pd.concat(parts).reset_index(names="timestamp")
-    return (
-        df.groupby(["timestamp", "ReserveType", "Direction"], as_index=False)["Price"]
-        .mean()
-        .set_index("timestamp")
-    )
+    df = pd.concat(flows, axis=1, sort=True).tz_convert(area.tz)
+    df = df.truncate(before=s, after=e)
+    return df.assign(sum=df.sum(axis=1))
 
 
 QUERIES = {
@@ -106,11 +113,10 @@ QUERIES = {
         if cc == "DE"
         else client().query_imbalance_volumes(cc, start=s, end=e)
     ),
-    "activated_balancing_energy_prices": lambda cc, s, e: (
-        _de_balancing(s, e)
-        if cc == "DE"
-        else client().query_activated_balancing_energy_prices(cc, start=s, end=e)
-    ),
+    # entsoe-py reads only the first <Period> of each balancing-price TimeSeries and loses the values of TSOs that
+    # publish one Period per activation block (MAVIR since Oct 2026); entsoe_balancing parses every Period.
+    # DE is the mean over the four control areas there.
+    "activated_balancing_energy_prices": entsoe_balancing.query,
     "prices": lambda cc, s, e: client().query_day_ahead_prices(cc, start=s, end=e),
     "load": lambda cc, s, e: client().query_load(cc, start=s, end=e),
     "load_forecast": lambda cc, s, e: client().query_load_forecast(cc, start=s, end=e),
@@ -124,12 +130,18 @@ QUERIES = {
     "intraday_wind_and_solar_forecast": lambda cc, s, e: (
         client().query_intraday_wind_and_solar_forecast(cc, start=s, end=e)
     ),
-    "import": lambda cc, s, e: client().query_import(cc, start=s, end=e),
+    "import": _import,
     "net_position": lambda cc, s, e: client().query_net_position(
         cc, start=s, end=e, dayahead=True
     ),
 }
 LONG_FORMAT = {"activated_balancing_energy_prices"}  # several rows per timestamp
+
+
+def error_text(ex, limit):
+    """Type and message of an API error, without the API token that requests puts into it as part of the URL."""
+    text = f"{type(ex).__name__}: {ex}"
+    return re.sub(r"securityToken=[^&\s]*", "securityToken=***", text)[:limit]
 
 
 def norm(name):
@@ -292,9 +304,7 @@ def fill_series(cc, cat):
             rep["unavailable"].append([str(lo), str(hi)])
             continue
         except Exception as ex:  # noqa: BLE001 - keep going, but record it
-            rep["unavailable"].append(
-                [str(lo), str(hi), f"{type(ex).__name__}: {str(ex)[:120]}"]
-            )
+            rep["unavailable"].append([str(lo), str(hi), error_text(ex, 140)])
             continue
         df = res[
             (res["timestamp"] >= lo)
@@ -455,7 +465,7 @@ def update_series(cc, cat):
             "status": "error",
             "start": str(start),
             "end": str(end),
-            "error": f"{type(ex).__name__}: {str(ex)[:200]}",
+            "error": error_text(ex, 220),
         }
 
     new = new[(new["timestamp"] >= start) & (new["timestamp"] < end)]
@@ -494,27 +504,27 @@ def update_series(cc, cat):
 
 
 DOWNLOAD_END = pd.Timestamp(
-    "2026-11-10", tz="UTC"
-)  # in line with the end of the stored 2026 data
+    "2026-12-16", tz="UTC"
+)  # in line with the end of the stored 2026 data (extended 2026-12-16)
 
 
-def download_series(cc, cat):
+def download_series(cc, cat, years=None, end=DOWNLOAD_END):
     """Downloads a series of a country that is not stored yet, one data.parquet per calendar year (UTC),
-    2019 up to DOWNLOAD_END. Years that already have a data.parquet are left alone."""
+    2019 up to end or only the given years. Years that already have a data.parquet are left alone."""
     rep = {"years": [], "rows": 0, "unavailable": []}
-    for year in range(2019, DOWNLOAD_END.year + 1):
+    for year in years or range(2019, end.year + 1):
         out = ENTSOE_DIR / cat / f"country={cc}" / f"year={year}"
         if (out / "data.parquet").exists():
             continue
         lo = pd.Timestamp(f"{year}-01-01", tz="UTC")
-        hi = min(pd.Timestamp(f"{year + 1}-01-01", tz="UTC"), DOWNLOAD_END)
+        hi = min(pd.Timestamp(f"{year + 1}-01-01", tz="UTC"), end)
         try:
             df = query_series(cc, cat, lo, hi, ["timestamp"])
         except NoMatchingDataError:
             rep["unavailable"].append(year)
             continue
         except Exception as ex:  # noqa: BLE001 - keep going, but record it
-            rep["unavailable"].append([year, f"{type(ex).__name__}: {str(ex)[:120]}"])
+            rep["unavailable"].append([year, error_text(ex, 140)])
             continue
         df = df[(df["timestamp"] >= lo) & (df["timestamp"] < hi)]
         df = df.drop_duplicates(subset=series_key(cat)).sort_values("timestamp")
@@ -604,11 +614,15 @@ def available_countries():
     )
 
 
-def run_series_job(job, countries=None, cats=None, workers=8, log_path=LOG, **kwargs):
-    """Run a country/category job in parallel and update its log incrementally."""
-    countries = countries or available_countries()
-    cats = cats or list(QUERIES)
-    tasks = [(cc, cat) for cc in countries for cat in cats]
+def run_series_job(
+    job, countries=None, cats=None, workers=8, log_path=LOG, tasks=None, **kwargs
+):
+    """Run a country/category job in parallel and update its log incrementally. tasks gives the arguments of every job
+    (country, category, ...) instead of the product of countries and categories."""
+    if tasks is None:
+        countries = countries or available_countries()
+        cats = cats or list(QUERIES)
+        tasks = [(cc, cat) for cc in countries for cat in cats]
     results = {}
 
     def one(t):
@@ -616,7 +630,7 @@ def run_series_job(job, countries=None, cats=None, workers=8, log_path=LOG, **kw
         try:
             r = job(*t, **kwargs)
         except Exception as ex:  # noqa: BLE001 - one broken series must not stop the run
-            r = {"error": f"{type(ex).__name__}: {str(ex)[:200]}"}
+            r = {"error": error_text(ex, 220)}
         print(
             f"{t[0]} {t[1]}: {json.dumps(r)[:300]} ({time.time() - t0:.0f}s)",
             flush=True,
@@ -624,7 +638,7 @@ def run_series_job(job, countries=None, cats=None, workers=8, log_path=LOG, **kw
         return t, r
 
     with ThreadPoolExecutor(workers) as ex:
-        for (cc, cat), r in ex.map(one, tasks):
+        for (cc, cat, *_), r in ex.map(one, tasks):
             results.setdefault(cc, {})[cat] = r
     out = log_path
     if out.exists():  # partial runs update the log instead of replacing it
@@ -632,6 +646,7 @@ def run_series_job(job, countries=None, cats=None, workers=8, log_path=LOG, **kw
         for cc, r in results.items():
             old.setdefault(cc, {}).update(r)
         results = old
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(results, indent=1, default=str))
     print(f"written {out}")
 

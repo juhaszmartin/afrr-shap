@@ -36,5 +36,8 @@ dev = [
     "pytest>=9.2.0",
 ]
 
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
 [project.scripts]
 afrr = "afrr_shap.cli:main"

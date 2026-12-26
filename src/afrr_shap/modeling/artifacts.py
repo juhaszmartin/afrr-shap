@@ -16,7 +16,7 @@ import numpy as np
 import polars as pl
 import polars.selectors as cs
 
-from afrr_shap.config import DEV_START, TEST_START
+from afrr_shap.config import DEV_START, TEST_END, TEST_START
 from afrr_shap.paths import MODELS_DIR, PROCESSED_DIR
 
 SPLITS = ("train", "dev", "test")
@@ -82,6 +82,7 @@ def write_manifest(country_code, data, extra):
         "created_utc": datetime.now(UTC).isoformat(timespec="seconds"),
         "dev_start": DEV_START.isoformat(),
         "test_start": TEST_START.isoformat(),
+        "test_end": TEST_END.isoformat(),
         "rows": {s: int(m.sum()) for s, m in data.masks.items()},
         "feature_layout": layout_hash(data.feature_names),
         "feature_names": data.feature_names,

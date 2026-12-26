@@ -33,7 +33,7 @@ REPORTS = [
     "local_marginal_price_mfrr",
     "balancing_energy_prices",
 ]
-START, END = datetime(2019, 1, 1, tzinfo=UTC), datetime(2026, 11, 10, tzinfo=UTC)
+START, END = datetime(2019, 1, 1, tzinfo=UTC), datetime(2026, 12, 16, tzinfo=UTC)
 
 
 def fetch(report, start, end):

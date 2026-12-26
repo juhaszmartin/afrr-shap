@@ -4,7 +4,7 @@ consumption per quarter-hour.
     python scripts/swissgrid_download.py            # every year START..END that is not on disk
     python scripts/swissgrid_download.py 2026       # re-download the named years
 
-Needs openpyxl (xlsx, 2020 on) and xlrd (xls, 2019); they are only used here: pip install openpyxl xlrd.
+Needs openpyxl (xlsx, 2020 on) and xlrd (xls, 2019).
 
 ENTSO-E's CH actual load is Swissgrid's "Summe verbrauchte Energie Regelblock Schweiz" (r = 1.000 on days where both
 are measurements), but on ENTSO-E it is 1 h late in 2019 - Aug 2021 and Sep 2023 - Dec 2024 and is a copy of the load
@@ -30,7 +30,9 @@ START, END = 2019, 2026
 
 def fetch(year):
     for ext in ("xlsx", "xls"):
-        req = urllib.request.Request(URL.format(year, ext), headers={"User-Agent": "Mozilla/5.0"})
+        req = urllib.request.Request(
+            URL.format(year, ext), headers={"User-Agent": "Mozilla/5.0"}
+        )
         try:
             with urllib.request.urlopen(req, timeout=300) as r:
                 body = r.read()
@@ -45,14 +47,24 @@ def parse(body, ext, year):
     import io
 
     engine = "openpyxl" if ext == "xlsx" else "xlrd"
-    raw = pd.read_excel(io.BytesIO(body), sheet_name="Zeitreihen0h15", header=None, engine=engine, usecols=[0, 1, 3])
+    raw = pd.read_excel(
+        io.BytesIO(body),
+        sheet_name="Zeitreihen0h15",
+        header=None,
+        engine=engine,
+        usecols=[0, 1, 3],
+    )
     raw = raw.iloc[2:].dropna(subset=[0])  # two header rows (name, unit)
     end_use = pd.to_numeric(raw[1], errors="coerce").to_numpy()
     total = pd.to_numeric(raw[3], errors="coerce").to_numpy()
     start = pd.Timestamp(f"{year}-01-01", tz="Europe/Zurich").tz_convert("UTC")
     ts = start + pd.to_timedelta([15 * i for i in range(len(raw))], unit="min")
     return pd.DataFrame(
-        {"timestamp": ts, "consumption_mw": total * 4 / 1000, "end_use_mw": end_use * 4 / 1000}  # kWh per 15 min -> MW
+        {
+            "timestamp": ts,
+            "consumption_mw": total * 4 / 1000,
+            "end_use_mw": end_use * 4 / 1000,
+        }  # kWh per 15 min -> MW
     )
 
 
@@ -70,4 +82,10 @@ if __name__ == "__main__":
     if len(sys.argv) > 1:
         main([int(y) for y in sys.argv[1].split(",")])
     else:
-        main([y for y in range(START, END + 1) if not (SWISSGRID_DIR / f"year={y}" / "data.parquet").exists()])
+        main(
+            [
+                y
+                for y in range(START, END + 1)
+                if not (SWISSGRID_DIR / f"year={y}" / "data.parquet").exists()
+            ]
+        )

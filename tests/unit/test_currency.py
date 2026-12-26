@@ -42,7 +42,9 @@ class CurrencyConversionTests(unittest.TestCase):
             {
                 "timestamp": [
                     datetime(2026, 9, 30, 21, 45, tzinfo=UTC),  # last HUF quarter-hour
-                    datetime(2026, 9, 30, 22, 0, tzinfo=UTC),  # local midnight 1 Oct: EUR
+                    datetime(
+                        2026, 9, 30, 22, 0, tzinfo=UTC
+                    ),  # local midnight 1 Oct: EUR
                 ],
                 "Long": [80_000.0, 210.0],
             }

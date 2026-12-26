@@ -160,3 +160,8 @@ experiments/
 samples/
 figures/
 
+# every model's forecasts (392 MB): they hold operators' data that may not be passed on
+results/predictions/
+
+# data package for Zenodo (scripts/build_data_package.py)
+zenodo/

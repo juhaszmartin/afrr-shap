@@ -1,4 +1,4 @@
-"""SHAP for the network of every country (DeepExplainer on the saved seeds, averaged over seeds).
+"""SHAP for the network of every country (DeepSHAP on the saved seeds, averaged over seeds).
 
 The models and scalers come from models/{CC}/ of the latest training run; the processed data must have
 the feature layout recorded in models/{CC}/manifest.json, otherwise the country is refused.
@@ -13,7 +13,6 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-import shap
 import torch
 
 from afrr_shap.config import DEFAULT_CONFIG, TIME_FEATURES
@@ -30,6 +29,37 @@ SHAP_SPLIT = SHAP_CONFIG.get("split", "test")
 LAG_SUFFIX = re.compile(r"_t([+-]\d+)(min|h)$")
 CYCLIC = re.compile(r"_(sin|cos)$")
 CALENDAR_GROUPS = {CYCLIC.sub("", c) for c in TIME_FEATURES}
+
+
+@torch.no_grad()
+def deep_shap(model, background, samples, chunk=8):
+    """SHAP values of a MultiOutputNN and its mean output over the background: (samples, features, targets), (targets,).
+
+    Same method and values as shap.DeepExplainer (DeepLIFT with the rescale rule, averaged over the background). The
+    library handles one sample and one target at a time, which took minutes per network; this computes whole chunks."""
+    layer1, _, layer2, _, layer3 = model.model
+
+    def activations(x):
+        first = layer1(x)
+        return first, layer2(first.relu())
+
+    def slope(a, b):
+        """Change of the ReLU output per change of its input, for every pair of sample and background row."""
+        delta = a[:, None] - b[None]
+        change = (a[:, None].relu() - b[None].relu()) / delta
+        return torch.where(delta.abs() < 1e-6, (a[:, None] > 0).to(a.dtype), change)
+
+    background1, background2 = activations(background)
+    values = []
+    for x in samples.split(chunk):
+        first, second = activations(x)
+        # effect on every target, traced back layer by layer: (samples, background, targets, units or features)
+        effect = layer3.weight * slope(second, background2)[:, :, None]
+        effect = (effect @ layer2.weight) * slope(first, background1)[:, :, None]
+        difference = (x[:, None] - background[None])[:, :, None]
+        effect = (effect @ layer1.weight) * difference
+        values.append(effect.mean(1).transpose(1, 2))
+    return torch.cat(values).cpu().numpy(), model(background).mean(0).cpu().numpy()
 
 
 def feature_groups(feature_names):
@@ -125,15 +155,11 @@ def run_shap_for_country(country_code):
         model = MultiOutputNN(len(feature_names), len(target_names))
         model.load_state_dict(torch.load(path, map_location=device, weights_only=True))
         model.to(device).eval()
-        explainer = shap.DeepExplainer(model, background)
-        sv = explainer.shap_values(samples, check_additivity=False)
-        sv = (
-            np.stack(sv, axis=-1) if isinstance(sv, list) else sv
-        )  # (samples, features, targets)
+        sv, expected = deep_shap(model, background, samples)
         # Additivity: SHAP values plus the expected value must give the model output
         with torch.no_grad():
             out = model(samples).cpu().numpy()
-        recon = sv.sum(axis=1) + np.asarray(explainer.expected_value).reshape(1, -1)
+        recon = sv.sum(axis=1) + expected
         additivity.append(float(np.abs(recon - out).max() / (np.abs(out).max() + 1e-9)))
         per_seed.append(sv.astype(np.float32))
         print(f"  {path.name} done, max relative additivity error {additivity[-1]:.1e}")

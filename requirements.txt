@@ -13,6 +13,10 @@ matplotlib==3.11.1
 # Performance charts (plot_results.py)
 altair==6.3.0
 vl-convert-python==1.9.0.post1
+# Model comparison and statistics (experiments/)
+xgboost==3.4.1
+statsmodels==0.15.0
+scipy==1.18.1
 # Data download (ENTSO-E, ECB, ERA5)
 entsoe-py==0.8.1
 python-dotenv==1.2.4
@@ -20,6 +24,8 @@ requests==2.34.2
 PyYAML==6.0.2
 cdsapi==0.7.7
 ecmwf-datastores-client==0.5.3
+openpyxl==3.1.5
+xlrd==2.0.2
 xarray==2026.9.0
 netCDF4==1.7.5.1.post1
 # Results viewer (viewer/viewer.py)

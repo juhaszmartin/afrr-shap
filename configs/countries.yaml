@@ -61,3 +61,6 @@ SI:
 EE:
   timezone: Europe/Tallinn
   resolution: hourly
+NL:
+  timezone: Europe/Amsterdam
+  resolution: 15min

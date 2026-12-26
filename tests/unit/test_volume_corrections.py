@@ -9,7 +9,6 @@ import polars as pl
 from scripts import preprocess_all
 from scripts.preprocess_all import (
     BALTIC_HOURLY_UNTIL,
-    fix_rs_volume,
     fix_volume_sign,
     spread_repeated_quarters,
 )
@@ -85,13 +84,18 @@ class BalticTests(unittest.TestCase):
             out["value"].to_list(), [40.0, 11.0, 11.0, 11.0, 11.0, 10.0, 12.0]
         )
 
-
     def test_load_entsoe_data_reads_ee_imbalance_prices_from_the_dashboard(self):
         ts = datetime(2025, 6, 1, 12, tzinfo=UTC)
         with tempfile.TemporaryDirectory() as tmp:
             entsoe, baltic = Path(tmp) / "entsoe", Path(tmp) / "baltic"
             # an ENTSO-E file exists for the category; the dashboard replaces it
-            f = entsoe / "imbalance_prices" / "country=EE" / "year=2025" / "data.parquet"
+            f = (
+                entsoe
+                / "imbalance_prices"
+                / "country=EE"
+                / "year=2025"
+                / "data.parquet"
+            )
             f.parent.mkdir(parents=True)
             pl.DataFrame(
                 {"timestamp": [ts], "Long": [1.0], "Short": [1.0]}
@@ -114,33 +118,6 @@ class BalticTests(unittest.TestCase):
 
         self.assertEqual(out["imbalance_price_long"].to_list(), [55.0])
         self.assertEqual(out["imbalance_price_short"].to_list(), [55.0])
-
-
-class RsVolumeTests(unittest.TestCase):
-    def test_hourly_era_is_unchanged(self):
-        out = fix_rs_volume(frame([datetime(2024, 6, 1, 12, tzinfo=UTC)], [20.0]))
-        self.assertEqual(out["timestamp"][0], datetime(2024, 6, 1, 12, tzinfo=UTC))
-        self.assertEqual(out["value"][0], 20.0)
-
-    def test_2025_shift_follows_belgrade_offset_and_mw_become_mwh(self):
-        ts = [
-            datetime(2025, 1, 15, 10, tzinfo=UTC),
-            datetime(2025, 7, 15, 10, tzinfo=UTC),
-        ]
-        out = fix_rs_volume(frame(ts, [40.0, 40.0]))
-        self.assertEqual(
-            out["timestamp"].to_list(),
-            [
-                datetime(2025, 1, 15, 11, tzinfo=UTC),
-                datetime(2025, 7, 15, 12, tzinfo=UTC),
-            ],
-        )
-        self.assertEqual(out["value"].to_list(), [10.0, 10.0])
-
-    def test_2026_shift_is_one_hour_all_year(self):
-        out = fix_rs_volume(frame([datetime(2026, 7, 15, 10, tzinfo=UTC)], [8.0]))
-        self.assertEqual(out["timestamp"][0], datetime(2026, 7, 15, 11, tzinfo=UTC))
-        self.assertEqual(out["value"][0], 2.0)
 
 
 if __name__ == "__main__":

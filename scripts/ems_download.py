@@ -28,9 +28,8 @@ import polars as pl
 
 from afrr_shap.paths import EMS_DIR
 
-
 URL = "https://transparency.ems.rs/balancing_objava/get_data.php?final={}&day={}"
-START, END = datetime(2021, 1, 1, tzinfo=UTC), datetime(2026, 11, 10, tzinfo=UTC)
+START, END = datetime(2021, 1, 1, tzinfo=UTC), datetime(2026, 12, 16, tzinfo=UTC)
 FIELDS = {
     "PRICE_SETTLEMENT": "price",
     "ENERGY_S": "afrr",
@@ -50,13 +49,15 @@ def fetch_day(day):
 
 
 def fetch(day, final):
-    req = urllib.request.Request(URL.format(final, day), headers={"User-Agent": "Mozilla/5.0"})
+    req = urllib.request.Request(
+        URL.format(final, day), headers={"User-Agent": "Mozilla/5.0"}
+    )
     for attempt in range(5):
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
                 rows = json.loads(r.read() or b"[]") or []
             break
-        except (OSError, ValueError):
+        except OSError, ValueError:
             if attempt == 4:
                 raise
             time.sleep(5 * (attempt + 1))
@@ -80,8 +81,16 @@ def main(start=None):
     days = pd.date_range(START.date(), (END - pd.Timedelta(days=1)).date(), freq="D")
     have = set()
     for f in EMS_DIR.glob("year=*/data.parquet"):
-        have |= set(pd.read_parquet(f, columns=["timestamp"])["timestamp"].dt.tz_convert("Europe/Belgrade").dt.strftime("%Y-%m-%d"))
-    todo = [d.strftime("%Y-%m-%d") for d in days if (start and d >= pd.Timestamp(start)) or d.strftime("%Y-%m-%d") not in have]
+        have |= set(
+            pd.read_parquet(f, columns=["timestamp"])["timestamp"]
+            .dt.tz_convert("Europe/Belgrade")
+            .dt.strftime("%Y-%m-%d")
+        )
+    todo = [
+        d.strftime("%Y-%m-%d")
+        for d in days
+        if (start and d >= pd.Timestamp(start)) or d.strftime("%Y-%m-%d") not in have
+    ]
     print(f"{len(todo)} days to download")
     with ThreadPoolExecutor(4) as ex:
         new = [f for f in ex.map(fetch_day, todo) if len(f)]
@@ -96,7 +105,9 @@ def main(start=None):
             part = pd.concat([old[~old["timestamp"].isin(part["timestamp"])], part])
         part = part.drop_duplicates("timestamp", keep="last").sort_values("timestamp")
         pl.from_pandas(part).write_parquet(f)
-        print(f"{f}: {len(part)} rows, {part['timestamp'].min()} -> {part['timestamp'].max()}")
+        print(
+            f"{f}: {len(part)} rows, {part['timestamp'].min()} -> {part['timestamp'].max()}"
+        )
 
 
 if __name__ == "__main__":

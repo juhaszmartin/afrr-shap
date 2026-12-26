@@ -62,6 +62,11 @@ MODELS = {
         "linear",
         "Ridge regression on every input, with lags and leads.",
     ),
+    "lasso": (
+        "LASSO",
+        "linear",
+        "Linear regression on every input with an L1 penalty, which drops most of them.",
+    ),
     "arimax": (
         "ARIMAX",
         "linear",
@@ -254,6 +259,7 @@ MODEL_COLORS = {
     "naive": "#c8cad6",
     "ar": "#8d99ae",
     "ridge": "#2ec4b6",
+    "lasso": "#80ed99",
     "arimax": "#ef476f",
     "lightgbm": "#4c9aff",
     "xgboost": "#7cc6fe",
