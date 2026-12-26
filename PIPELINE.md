@@ -912,7 +912,7 @@ The four long queues (main models, Mamba-2, iTransformer and DLinear, the rest) 
 
 **How long it took:** about 13 hours, from the first download at 14:31 on 25 December to the last tuned model at 03:17 on 26 December, with 20 cores, 31 GB of memory and one RTX 5070 (12 GB). Data and checks took under an hour and the benchmark about seven (the three main models finished after two). The longest steps after that, summed over the countries, were the refits of iTransformer (16 h), its tuning (10 h) and its SHAP values (5 h).
 
-**4. Event study.** Its sample ends with the test period (`data.test_end`). Run `load_data.py`, `analysis.py`, `price_definition.py`, `forecast_skill.py` and `paper_numbers.py`.
+**4. Event study.** Its sample ends with the test period (`data.test_end`). Run `load_data.py`, `analysis.py`, `price_definition.py`, `forecast_skill.py` and `paper_numbers.py`. On 26 December 2026 the tests were run again, because the dates on which the price rules of ES and FI changed (§9.4) were missing in them. The estimates for the 180-day window are the same, and the calibrated p-values changed by at most 0.03.
 
 **5. Paper.** `make` in `paper/` rebuilds tables, figures and PDF. `paper/scripts/forecast_numbers.py`, `paper/scripts/shap_numbers.py` and `experiments/picasso/paper_numbers.py` print the numbers used in the text.
 
