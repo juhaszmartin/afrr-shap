@@ -156,7 +156,7 @@ archive/
 # scratch outputs
 temp/
 
-experiments/
+/experiments/
 samples/
 figures/
 

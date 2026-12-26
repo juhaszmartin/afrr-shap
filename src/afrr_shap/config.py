@@ -11,24 +11,42 @@ CONFIG_DIR = PROJECT_ROOT / "configs"
 DEFAULT_CONFIG_PATH = CONFIG_DIR / "default.yaml"
 
 
+def _read(path):
+    with path.open() as f:
+        config = yaml.safe_load(f) or {}
+    if "countries_file" in config:  # relative to the file that names it
+        config["countries_file"] = str(path.parent / config["countries_file"])
+    return config
+
+
+def _overlay(base, changes):
+    """base with the settings in changes; nested mappings are merged, everything else is replaced."""
+    merged = dict(base)
+    for key, value in changes.items():
+        if isinstance(value, dict) and isinstance(merged.get(key), dict):
+            value = _overlay(merged[key], value)
+        merged[key] = value
+    return merged
+
+
 def load_config(path=None):
-    """Load a pipeline config and its country metadata."""
+    """Load a pipeline config and its country metadata. What the file leaves out comes from default.yaml."""
     config_path = Path(path or os.environ.get("AFRR_CONFIG", DEFAULT_CONFIG_PATH))
     if not config_path.is_absolute():
         config_path = PROJECT_ROOT / config_path
 
-    with config_path.open() as f:
-        config = yaml.safe_load(f)
-
-    countries_path = config_path.parent / config["countries_file"]
-    with countries_path.open() as f:
+    config = _overlay(_read(DEFAULT_CONFIG_PATH), _read(config_path))
+    if not dev_start(config) < test_start(config) < test_end(config):
+        raise ValueError(
+            f"{config_path}: dev_start, test_start and test_end have to follow each other"
+        )
+    with open(config["countries_file"]) as f:
         config["countries"] = yaml.safe_load(f)
     return config
 
 
 def dev_start(config):
-    dev_str = config["data"].get("dev_start", "2025-01-01T00:00:00+00:00")
-    return datetime.fromisoformat(dev_str).astimezone(UTC)
+    return datetime.fromisoformat(config["data"]["dev_start"]).astimezone(UTC)
 
 
 def test_start(config):

@@ -1,11 +1,10 @@
+# The first version of the study (November 2026): the neural network alone against the naive forecast.
+# It was stopped early on the year on which it was scored, 2025. In the present code that year is the dev split,
+# so the scores to compare are in results/dev. results/test has those of 2026, which the first version did not have.
+# Settings that are not listed here come from configs/default.yaml.
 countries_file: ../countries.yaml
 
-data:
-  raw_dir: data/raw
-  interim_dir: data/interim
-  processed_dir: data/processed
-  reference_dir: data/reference
-  test_start: "2025-01-01T00:00:00+00:00"
+models: [naive, nn]
 
 preprocessing:
   forward_fill_limit:
